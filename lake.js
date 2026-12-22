@@ -1,3 +1,4 @@
+import {person} from './models.js'
 // Lake Borgne • 14 December 1814. See HISTORY.md for the spatial assumptions.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -32,6 +33,7 @@ const gunboats = [
 function assemble(make) {
   const bits = []
   function add(geo,col,x,y,z,rx=0,ry=0,rz=0) {
+    geo.deleteAttribute("uv")
     geo.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z)
     const c = new T.Color(col), colors = []
     for(let i=0;i<geo.attributes.position.count;i++) colors.push(c.r,c.g,c.b)
@@ -39,10 +41,11 @@ function assemble(make) {
     bits.push(geo.index ? geo.toNonIndexed() : geo)
   }
   function box(c,x,y,z,w,h,d,...rot) {add(new T.BoxGeometry(w,h,d),c,x,y,z,...rot)}
-  function sailor(x,y,z,i) {
-    add(new T.CylinderGeometry(.22,.15,.56,7),i%3?0x28394d:0xc4b699,x,y+.28,z)
-    add(new T.SphereGeometry(.144,7,5),i%4?0xb87a56:0x754c35,x,y+.68,z)
-    add(new T.CylinderGeometry(.16,.2,.12,8),0x242423,x,y+.81,z)
+  function sailor(x,y,z,i,seated=false) {
+    const crew=person(i%3?0x34475c:0xc4b699,i%4?0xb87a56:0x754c35,seated?'rower':'crew')
+    const geo=crew.clone().rotateY(seated?-Math.PI/2:Math.PI*(i%2?-.42:.35))
+    geo.translate(x,y,z)
+    bits.push(geo.toNonIndexed())
   }
   make(add,box,sailor)
   const geo = mergeGeometries(bits)
@@ -55,8 +58,7 @@ export function createLake(world, model, smoke, stop, noise) {
   const crew = assemble((add,box,sailor)=>{
     for(let i=0;i<10;i++) {
       const x=-5.8+i*1.19, z=(i%2?1:-1)*1.1
-      for(const d of [-.11,.11]) box(0x655442,x+d,1.49,z,.16,.73,.2)
-      sailor(x,1.81,z,i)
+      sailor(x,1.14,z,i)
     }
   })
   const vessels = gunboats.map(([id,x,z,end],i)=>{
@@ -88,8 +90,7 @@ export function createLake(world, model, smoke, stop, noise) {
     const boarders=new T.Mesh(assemble((add,box,sailor)=>{
       for(let k=0;k<3;k++){
         const bx=k*1.15
-        for(const d of [-.11,.11])box(0x4a4840,bx+d,.35,0,.15,.71,.19)
-        sailor(bx,.69,0,k)
+        sailor(bx,0,0,k)
       }
     }),material)
     world.add(boarders)
@@ -110,7 +111,7 @@ export function createLake(world, model, smoke, stop, noise) {
     }
     for(let i=-2;i<=2;i++) {
       box(0xab7445,i*1.22,.6,0,.31,.084,1.99)
-      for(const sign of [-1,1])sailor(i*1.22,.65,sign*.52,i+2)
+      for(const sign of [-1,1])sailor(i*1.22,-.12,sign*.52,i+2,true)
     }
     box(0x221f1c,-3.8,.85,0,1.85,.24,.23)
   })

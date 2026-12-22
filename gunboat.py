@@ -92,6 +92,25 @@ for z in (2.4,3,3.5,9.4,9.8,10,11.4):
 plank(-3.2,0,1.18,2.32,1.44,.16,'tar')
 for j in range(10):plank(-4.22+j*.22,0,1.28,.15,1.34,.08,'oak')
 spar((-7.7,0,1.14),(-8.27,0,5.17),.054)
+# Deadeyes, ratlines, hatch coaming, water casks and the mooring cable.
+for sign in [-1,1]:
+    for i in range(1,16):
+        t=i/19
+        def stay(x):
+            return (x*(1-t)-.75*t,sign*(breadth(x)-.03)*(1-t),1.45+8.1*t)
+        spar(stay(-2),stay(0),.014,'rope',n=5)
+    for x in [-4,-2,0,2,4]:
+        y=sign*(breadth(x)-.03)
+        spar((x,y,1.53),(x,y+.09*sign,1.53),.105,'tar',n=10)
+    plank(-3.2,sign*.739,1.26,2.5,.087,.19,'oak')
+    for i in range(2):
+        x=-5.55+i*.68
+        y=sign*.61
+        spar((x,y,1.13),(x,y,1.49),.226,'oak',.273,14)
+        spar((x,y,1.49),(x,y,1.85),.273,'oak',.226,14)
+        for z in (1.19,1.42,1.61,1.79):
+            spar((x,y,z),(x,y,z+.04),.28-.12*abs(z-1.49),'iron',n=14)
+spar((-8.31,0,1.68),(-11,0,-.21),.046,'rope')
 hull_parts = set(scene.objects)
 for sign in (-1,1):
     plank(4.3,.32*sign,1.42,2.48,.19,.53,'paint')
@@ -114,6 +133,11 @@ def combine(parts,name,pivot):
     scene.cursor.location=pivot
     bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
     bpy.ops.object.shade_flat()
+    bevel=obj.modifiers.new('Eased corners','BEVEL')
+    bevel.width=.009
+    bevel.segments=2
+    bevel.angle_limit=1.03
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
 
 combine(set(scene.objects)-hull_parts,'PivotGun',(4.3,0,1.15))
 combine(hull_parts,'Lake Borgne | US gunboat',(0,0,0))

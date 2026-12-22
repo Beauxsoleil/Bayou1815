@@ -1,8 +1,14 @@
 # Bayou 1815 • Les Ailes de l’Acadie
 
-A playable historical exploration prototype, version 0.2.0. You play Étienne Beausoleil, an imagined Acadian boatman who can take the form of a great blue heron.
+A playable historical exploration prototype, version 0.3.0. You play Étienne Beausoleil, an imagined Acadian boatman who can take the form of a great blue heron.
 
-## New in 0.2.0 · Lake Borgne
+## New in 0.3.0 · Étienne and the wetlands
+
+Start on the bayou and drag the view around Étienne to see the hand grips and the carved pirogue. Press F and climb above the cypress canopy for a close view of the heron’s flight feathers. At Lake Borgne, use the flagship camera to inspect the rigging and deck fittings. This pass also adds clothing, equipment and surface detail across the settlements and battlefield.
+
+The [Unreal source](Unreal/README.md) accompanies a separate playable Barataria scene. Its generated level, imported models and editable Blender files travel in the local project archives.
+
+## Lake Borgne
 
 Open **Atlas → Watch Lake Borgne**. Look for the two gunboats ahead of the American line. Use the event menu to pause at a reported time, then press **Play** to continue. Choose **View · Flagship** for a clear look at No. 156. The view button cycles through the flagship, the British approach, No. 23, and the whole line without resetting the clock. Use **V** to switch between first and third person. Red ID tags mark captured vessels. **Hide IDs** removes the overlays.
 
@@ -38,10 +44,11 @@ Land over exposed ground, clear of trees and buildings. Landing moves you to the
 
 ## Editing
 
-- The ZIP includes four Blender projects in assets for the pirogue and paddle, the animated heron, the winter cypress and the gunboat. The repository includes the five GLB runtime files. The gunboat and cypress also have generator scripts. The character, architecture, vegetation and land formations live in game.js. The launch fleet, oars, gunners, clock and capture sequence live in lake.js.
+- The local ZIP includes five editable Blender scenes for Étienne, the pirogue and paddle, the animated heron, the winter cypress and the gunboat. The Git repository includes the six runtime GLBs. The paddle grip solver is in character.js. Additional geometry and surface shading live in models.js and surfaces.js. The world and travel systems are in game.js, with the naval replay in lake.js.
+- Étienne’s head and neck use the MakeHuman hm08 base mesh, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier. To regenerate the character, set MPFB_DATA to the MPFB data directory containing 3dobjs/base.obj and run Blender with etienne.py. To repeat the boat and heron upgrade, set BAYOU_BASE to the original v0.2 assets directory and run details.py. Use the original files to avoid duplicating fittings. These scripts replace their corresponding files in assets.
 - To rebuild the gunboat, run `blender -b --factory-startup --python-exit-code 1 -P gunboat.py` from this folder using Blender 5.3.1. Save any manual edits elsewhere first. The script replaces Gunboat.blend and Gunboat.glb. Keep the PivotGun object name and pivot intact for the replay.
 - Use Node.js 22 or newer, run `npm ci`, then `npm run build` to rebuild index.html from shell.html and game.js. The included build is ready to run. Three.js is distributed under the accompanying MIT license.
-- Blender 4.3.2 can regenerate the cypress with `blender -b -P cypress.py`. This replaces both cypress files. Preserve edits first.
+- Blender 5.3.1 can regenerate the cypress with `blender -b -P cypress.py`. This replaces both cypress files. Preserve edits first.
 - Playwright tests use Python. Install playwright and its Chromium browser or set CHROME to your local Chromium executable. Run `python checks.py`, `python touch.py`, `python lake-test.py` and `python route-test.py` from this directory. The last test builds a temporary instrumented copy for deterministic movement. It steers the character through the route using the game's movement and collision loop. It does not evaluate human handling or historical fidelity.
 - To serve publicly, the only file required is index.html. No public deployment was made.
 

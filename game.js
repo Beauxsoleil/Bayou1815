@@ -1,3 +1,7 @@
+import {dress,surfaceLibrary} from './surfaces.js'
+import guide from './assets/Etienne.glb'
+import { fitPlayer } from './character.js'
+import { person, gaiter, barrique, artillery } from './models.js'
 import gunboat from './assets/Gunboat.glb'
 import { createLake, episodes, lakeTime } from './lake.js'
 import * as T from 'three'
@@ -135,11 +139,17 @@ const mats = {},
     reed: new T.ConeGeometry(0.5, 1, 3, 1, true),
     box: new T.BoxGeometry(),
     ball: new T.SphereGeometry(0.5, 9, 7),
-    bud: new T.IcosahedronGeometry(0.5, 0),
+    bud: new T.IcosahedronGeometry(0.5, 1),
     log: new T.CylinderGeometry(0.5, 0.5, 1, 8),
     cone: new T.CylinderGeometry(0.03, 0.5, 1, 5, 1, true),
     flute: new T.CylinderGeometry(0.27, 0.5, 1, 6, 1, true),
   }
+const library=surfaceLibrary(geo)
+const painted=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+function stamp(key,geometry,x,y,z,angle=0,scale=1){
+  geo[key] ??= geometry
+  put(key,0xffffff,x,y,z,scale,scale,scale,0,angle)
+}
 const mat = (c) => (mats[c] ??= new T.MeshLambertMaterial({ color: c }))
 function group(p = scene, x = 0, y = 0, z = 0) {
   let g = new T.Group()
@@ -176,7 +186,7 @@ function put(k, c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, q = null) {
 }
 function flush() {
   for (const { k, values } of batches.values()) {
-    let o = new T.InstancedMesh(geo[k], shared, values.length)
+    let o = new T.InstancedMesh(geo[k], library[k] || (geo[k].attributes.color ? painted : shared), values.length)
     values.forEach(([m, c], i) => {
       o.setMatrixAt(i, m)
       o.setColorAt(i, c)
@@ -363,13 +373,13 @@ function tree(x, z, oak = false, rich = false) {
     beam(q, v, r * 0.24, bark, 'cone')
     if (oak)
       put(
-        'bud',
-        pick([0x41492b, 0x42492c, 0x595f31, 0x343f27]),
+        'crown',
+        pick([0x697345,0x677543,0x7a804b,0x525b35]),
         v.x,
         v.y,
         v.z,
         f * 1.75,
-        3.75,
+        5.9,
         6.3,
       )
     if (rich) {
@@ -389,16 +399,16 @@ function tree(x, z, oak = false, rich = false) {
         let u = p.clone().lerp(q, rand()),
           l = R(0.75, 3.5)
         put(
-          'reed',
+          'moss',
           pick([0x797857, 0x8a8867, 0x74785d]),
           u.x,
           u.y - l * 0.44,
           u.z,
-          R(0.055, 0.24),
+          R(.34,1.04),
           l,
-          0.095,
-          PI + 0.055,
-          0,
+          .54,
+          .055,
+          u.x,
           0.045,
         )
       }
@@ -406,6 +416,7 @@ function tree(x, z, oak = false, rich = false) {
 }
 function reeds(x, z, n = 7) {
   let y = ground(x, z) - 0.15
+  put('sedge',0xb1a166,x,y+.49,z,1.27,.97+.43*cos(x),1.27,0,x)
   for (let i = 0; i < n; i++) {
     let h = R(0.4, 1.53)
     put(
@@ -453,9 +464,34 @@ function house(x, z, w, d, h, c, base = 1.34, deluxe = false) {
   let mid = base + h * 0.5,
     roof = pick([0x663527, 0x654738, 0x7e4931, 0x413b33])
   box(c, x, mid, z, w, h, d)
+  for(const dir of [-1,1]){
+    const edge=z+dir*(d*.5+.16)
+    for(let i of [-1,1]){
+      let side=x+i*(w*.5+.1)
+      for(let floor=0;floor<(h>5?2:1);floor++){
+        const level=base+1.32+floor*3.3
+        for(const k of [-1,1]){
+          box(0xc6b691,side,level,z+k*d*.25,.08,1.58,.048)
+          for(let row of [-1,0,1])box(0xc6b691,side,level+row*.4,z+k*d*.25,.08,.047,1.27)
+        }
+        const wx=x+i*w*.32
+        box(0xb39b73,wx,level,edge,.068,1.55,.062)
+        for(const a of [-1,0,1])box(cream,wx,level+.39*a,edge,1.28,.055,.057)
+        box(cream,wx,level-.82,edge,1.58,.135,.26)
+        box(cream,wx,level+.891,edge,1.58,.18,.22)
+      }
+    }
+    for(let k=-2;k<=2;k++)box(0x53321e,x+k*.236,base+1.3,edge,.218,2.58,.066)
+    if(h>5)for(let i=-12;i<=12;i++)box(iron,x+i*w*.039,mid+.51,z+dir*(d*.5+1.446),.037,.97,.042)
+    else{
+      for(let i=0;i<h/.24;i++)put('planks',c,x,base+.114+i*.24,z+dir*(d*.5+.012),w,.224,.045)
+      if(deluxe)put('roof',roof,x,base+h-.36,z+dir*(d*.5+.86),w+.56,.19,2.28,dir*.31)
+    }
+    box(cream,x,base+h-.11,z+dir*d*.5,w+.35,.22,.32)
+  }
   stop(x, z, w, d, h + base + 2)
   for (let a of [-1, 1]) {
-    box(
+    put('roof',
       roof,
       x,
       base + h + d * 0.146,
@@ -484,7 +520,7 @@ function house(x, z, w, d, h, c, base = 1.34, deluxe = false) {
         1.56,
         1.26,
       )
-    if (deluxe || h > 5) {
+    if (h > 5) {
       box(pine, x, base + h * 0.5, z + a * (d / 2 + 0.78), w + 0.1, 0.19, 1.58)
       for (let i = -2; i <= 2; i++)
         box(
@@ -497,6 +533,13 @@ function house(x, z, w, d, h, c, base = 1.34, deluxe = false) {
           0.19,
         )
       box(pine, x, base + h * 0.5 + 1, z + a * (d * 0.5 + 1.45), w, 0.1, 0.12)
+    }
+  }
+  if(deluxe && h<5){
+    for(const dir of [-1,1]){
+      for(let i=-2;i<=2;i++)box(pine,x+i*w*.24,base+1.43,z+dir*(d*.5+1.54),.15,2.95,.15)
+      put('planks',plank,x,base,z+dir*(d*.5+.84),w,.18,1.68)
+      stamp('barrel',barrique(),x-2.98,base+.54,z+dir*(d*.5+.74),.38)
     }
   }
   box(0x8d5743, x + w * 0.32, base + h + 0.96, z - 0.32, 0.96, 3.3, 0.83)
@@ -516,6 +559,11 @@ for (let i = 0; i < 850; i++) {
     x = channel(z) + pick([-1, 1]) * R(10, 20)
   if (ground(x, z) > 0.01 && ground(x, z) < 0.45) reeds(x, z, 6)
 }
+for(let i=0;i<2900;i++){
+  const z=R(-196,60), x=channel(z)+pick([-1,1])*R(9,35)
+  const y=ground(x,z), h=R(.16,.8)
+  if(y>-.2)put('sedge',pick([0xb2a461,0x889257,0x777839]),x,y+h*.4,z,h*1.95,h,h*1.95,0,x)
+}
 seed = savedSeed
 let cabinX = channel(-115) - 20
 house(cabinX, -115, 8, 6, 3.75, pine, 1, true)
@@ -524,12 +572,22 @@ for (let i = 0; i < 17; i++)
   box(plank, cabinX, 0.41, -108.3 + i * 0.61, 0.12, 2, 0.12)
 function ship(x, z, scale = 1) {
   let h = scale
-  put('ball', 0x492a19, x, 0.58 * h, z, 5 * h, 4 * h, 21 * h)
+  for(let i=-16;i<=16;i++){
+    const span=5*h*Math.sqrt(1-(i/16.12)**2), sz=z+i*.637*h
+    put('planks',0x442c1e,x,.795*h,sz,span,2.54*h,.672*h)
+    box(0xbd9251,x,1.68*h,sz,span+.06,.14*h,.68*h)
+    for(let side of [-1,1])box(pine,x+side*span*.485,2.13*h,sz,.1,.21,.666*h)
+  }
   box(pine, x, 1.89 * h, z, 3.8 * h, 0.3, 14 * h)
   for (let i of [-1, 1]) {
     let l = z + i * 4 * h
     put('log', pine, x, 7 * h, l, 0.27 * h, 14 * h, 0.27 * h)
-    box(cream, x, 8 * h, l + 2.1 * h, 0.11, 7 * h, 4.18 * h, -0.085)
+    for(let j=0;j<14;j++){
+      const u=j/13, depth=(4.31-1.85*u)*h
+      box(j%3?cream:0xc6b58e,x+.4*h*sin(u*PI),h*(4.72+j*.5),l+depth*.5,.127,.54*h,depth)
+    }
+    for(const sign of [-1,1])for(let j=-1;j<=1;j++)beam(V(x,12*h,l),V(x+sign*2.1*h,2.1*h,l+j*h),.038,0x37281c)
+
     for (let k of [4.5, 11.6]) box(pine, x, k * h, l + 2 * h, 0.18, 0.15, 5 * h)
     beam(V(x, 13 * h, l), V(x, 2 * h, z + 9 * h * i), 0.052, pine)
     box(0x872e23, x, 13.6 * h, l + 1 * h, 0.08, 0.87 * h, 2 * h)
@@ -552,11 +610,13 @@ for (let ix = 0; ix < 7; ix++)
         pick([0xe7cba2, 0xbc8363, 0xc5aa73, 0x996859, 0xd9b796, 0xbcad8b]),
       )
   }
-box(0xd1b486, 46, 1.37, -470, 60, 0.07, 63)
+put('earth',0xb09971, 46, 1.37, -470, 60, 0.07, 63)
 for (let z of [-498, -442]) house(78, z, 17, 19, 7, cream, 1.35, true)
 box(cream, 84, 7, -470, 26, 11.4, 19)
 stop(84, -470, 26, 19, 24)
 for (let a of [-1, 1]) {
+  for(let i=0;i<10;i++)box(0x867051,68.23,12.78+i*.284,-470+a*8,.31,.099,1.64,.0,.0,.18)
+  for(let y of [8,12.32,16.32,18.42])box(cream,71,y,-470+a*8,5.64,.31,5.66)
   box(0x534136, 84, 14.65, -470 + a * 5, 27, 0.45, 12, a * 0.43)
   box(0xe8d6aa, 71, 10, -470 + a * 8, 5.1, 17, 5.1)
   put('cone', 0x574433, 71, 20.55, -470 + a * 8, 6, 4.4, 6)
@@ -574,6 +634,11 @@ for (let j of [-1, 0, 1]) {
   let k = -470 + j * 4.74
   box(0x452e26, 68.06, 3.9, k, 0.32, 5, 2.32)
   put('log', 0x452e26, 68.06, 6.4, k, 2.32, 0.3, 2.32, 0, 0, 1.571)
+  for(let m=-3;m<=3;m++){
+    box(0x38211b,67.878,3.92,k+m*.31,.087,4.83,.283)
+    box(cream,67.936,9.41+m*.31,k,.087,.054,1.53)
+  }
+  box(cream,67.93,9.41,k,.091,2.34,.05)
   box(0x775338, 67.87, 3.7, k, 0.14, 4.42, 0.075)
   box(0x334443, 68.12, 9.41, k, 0.32, 2.33, 1.48)
 }
@@ -615,8 +680,7 @@ for (let i = -2; i <= 2; i++) {
   for (let j = 0; j < 10; j++) {
     let x = -228 + i * 24 + R(-6, 6),
       z = R(642, 656)
-    put('log', pine, x, 1.62, z, 0.86, 1.07, 0.86)
-    put('log', iron, x, 1.9, z, 0.9, 0.09, 0.9)
+    stamp('barrel',barrique(),x,1.62,z,x,1.03)
   }
 }
 flush()
@@ -637,10 +701,7 @@ for (let x = -216; x < -143; x += 2)
   put('bud', 0x725236, x, 1.6, -24, 5, 2.74, 5)
 for (let i = 0; i < 8; i++) {
   let x = [8, 22, 37, 43, 73, 99, 126, 156][i]
-  box(pine, x, 3.24, 2, 2.34, 0.47, 2.4)
-  put('log', iron, x, 3.85, 3.61, 0.5, 3.79, 0.5, 1.48)
-  for (let a of [-1, 1])
-    put('log', pine, x + a, 3.45, 2, 0.98, 0.25, 0.98, 0, 0, 1.57)
+  stamp('fieldPiece',artillery(),x,3.71,2.63,0,1.12)
 }
 for (let i = 0; i < 5; i++) ship(-80 + i * 11, 206 + i * 22, 0.44)
 flush()
@@ -649,33 +710,10 @@ const navy = 0x273449,
   skin = 0xb27650,
   boot = 0x32241e
 function figure(x, z, y, c, skinColor, hat = boot, skirt = false) {
-  put('ball', c, x, y + 1.18, z, 0.503, 0.747, 0.35)
-  put('ball', skinColor, x, y + 1.667, z, 0.31, 0.365, 0.32)
-  put('log', hat, x, y + 1.855, z, 0.507, 0.046, 0.507)
-  put('log', hat, x, y + 1.917, z, 0.303, 0.133, 0.303)
-  box(pine, x, y + 1, z, 0.49, 0.079, 0.366)
-  if (skirt) put('flute', c, x, y + 0.534, z, 0.82, 1, 0.71)
-  for (let sign of [-1, 1]) {
-    put(
-      'log',
-      c,
-      x + sign * 0.255,
-      y + 1.207,
-      z,
-      0.139,
-      0.46,
-      0.132,
-      0,
-      0,
-      sign * 0.13,
-    )
-    put('ball', skinColor, x + sign * 0.293, y + 0.93, z, 0.128, 0.174, 0.123)
-    if (!skirt) {
-      box(0x644835, x + sign * 0.115, y + 0.59, z, 0.182, 0.782, 0.23)
-      box(boot, x + sign * 0.11, y + 0.2, z, 0.168, 0.39, 0.206)
-    }
-  }
-  put('log', 0x716046, x - 0.09, y + 0.021, z, 0.86, 0.025, 0.47)
+  const role=skirt?'gown':'civilian'
+  stamp([role,c,skinColor,hat].join('_'),person(c,skinColor,role,hat),x,y,z,
+        sin(17*x+z)*PI,.99+.036*sin(x*3))
+  put('log',0x746048,x,y+.014,z,.64,.022,.47)
 }
 layer = sept
 figure(-227, 651, 1.1, navy, skin)
@@ -706,41 +744,8 @@ for (let i = 0; i < 82; i++) {
   )
 }
 flush()
-let man = group(),
-  body = group(man, 0, 0.88, 0),
-  legs = [],
-  arms = []
-function piece(g, k, c, ...args) {
-  return part(g, k, c, ...args)
-}
-piece(body, 'ball', 0x304245, 0, 0.31, 0, 0.51, 0.77, 0.34)
-piece(body, 'flute', 0x304245, 0, 0.085, 0, 0.56, 0.44, 0.414)
-piece(body, 'log', 0x92352a, 0, 0.175, 0, 0.491, 0.115, 0.37)
-piece(body, 'box', 0x5d3821, 0, 0.399, 0, 0.068, 0.646, 0.335, 0, 0, -0.641)
-piece(body, 'box', pine, -0.206, 0.102, 0.111, 0.226, 0.244, 0.164)
-piece(body, 'ball', cream, 0, 0.642, 0, 0.302, 0.132, 0.286)
-piece(body, 'ball', skin, 0, 0.782, -0.025, 0.279, 0.361, 0.316)
-piece(body, 'ball', boot, 0, 0.801, 0.058, 0.315, 0.325, 0.255)
-piece(body, 'ball', boot, 0, 0.697, -0.078, 0.257, 0.207, 0.266)
-piece(body, 'bud', skin, 0, 0.786, -0.183, 0.073, 0.09, 0.079)
-piece(body, 'log', 0x413125, 0, 0.921, 0, 0.566, 0.028, 0.505)
-piece(body, 'flute', 0x413125, 0, 1, 0, 0.374, 0.178, 0.356)
-piece(body, 'log', 0x211d19, 0, 0.953, 0, 0.343, 0.041, 0.334)
-for (let a of [-1, 1]) {
-  piece(body, 'ball', iron, 0.056 * a, 0.812, -0.167, 0.026, 0.018, 0.018)
-  let l = group(body, a * 0.114, 0, 0)
-  legs.push(l)
-  piece(l, 'log', 0x7b654b, 0, -0.205, 0, 0.188, 0.433, 0.183)
-  let shin = group(l, 0, -0.414, 0)
-  l.shin = shin
-  piece(shin, 'log', boot, 0, -0.21, 0, 0.149, 0.401, 0.15)
-  piece(shin, 'ball', boot, 0, -0.406, -0.055, 0.161, 0.14, 0.283)
-  let arm = group(body, a * 0.233, 0.568, 0)
-  arms.push(arm)
-  piece(arm, 'ball', 0x36494c, 0, -0.139, 0, 0.166, 0.439, 0.176)
-  piece(arm, 'log', cream, 0, -0.397, -0.083, 0.116, 0.285, 0.135, 0.59)
-  piece(arm, 'ball', skin, 0, -0.543, -0.179, 0.114, 0.156, 0.131)
-}
+const man=group(),body=group(man,0,.89,0)
+let animateGuide
 function load(code) {
   return new GLTFLoader().parseAsync(
     Uint8Array.from(atob(code), (c) => c.charCodeAt(0)).buffer,
@@ -752,13 +757,15 @@ let boat = group(),
   paddle = group(man),
   mixer
 async function assets() {
-  let [h, p, b, tree, shipModel] = await Promise.all([
+  let [h, p, b, tree, shipModel, human] = await Promise.all([
     load(hull),
     load(blade),
     load(heron),
     load(cypress),
     load(gunboat),
+    load(guide),
   ])
+  animateGuide=fitPlayer(human.scene,body)
   const originalLayer = layer
   layer = dec
   renderLake = createLake(dec, shipModel.scene, tex, stop, noise)
@@ -862,51 +869,13 @@ function company(x, z, n, rows, coat, dir, type, travel = 0, shift = 0) {
         b = (j - (rows - 1) / 2) * 1.48 + R(-0.1, 0.1),
         t = coat || pick([navy, 0x604836, 0x7b6548, 0x434639]),
         face = pick([0xa37356, 0xc18c62, 0x805237, 0x674533])
-      box(t, a, 1.23, b, 0.476, 0.729, 0.34)
-      for (let dirArm of [-1, 1]) {
-        box(
-          t,
-          a + 0.264 * dirArm,
-          1.316,
-          b + 0.073 * dir,
-          0.142,
-          0.437,
-          0.152,
-          -dir * 0.52,
-        )
-        put(
-          'bud',
-          face,
-          a + 0.267 * dirArm,
-          1.145,
-          b + 0.207 * dir,
-          0.146,
-          0.146,
-          0.146,
-        )
+      const role = type?'line':'defender'
+      stamp([role,t,face].join('_'),person(t,face,role),a,0,b,dir>0?PI:0)
+      const legs=gaiter(coat===red?0xa49b89:0x75654d,dir)
+      for (let k of [-1,1]) {
+        if (type) strides.push([a+.098*k,b,k])
+        else stamp('guardLeg',legs,a+.104*k,.89,b)
       }
-      box(iron, a, 0.952, b, 0.49, 0.075, 0.369)
-      box(cream, a, 1.18, b, 0.065, 0.775, 0.38, 0, 0, -0.48)
-      box(iron, a, 1.857, b + dir * 0.15, 0.334, 0.045, 0.21)
-      put('log', 0x635437, a, 0.018, b, 0.83, 0.019, 0.48)
-      box(cream, a, 1.18, b, 0.065, 0.775, 0.38, 0, 0, 0.48)
-      put('log', face, a, 1.73, b, 0.28, 0.324, 0.28)
-      put('log', iron, a, 1.988, b, 0.355, 0.316, 0.355)
-      for (let k of [-1, 1]) {
-        if (type) strides.push([a + 0.121 * k, b, k])
-        else
-          box(0x746855, a + 0.121 * k, 0.447, b, 0.183, 0.89, 0.222, k * 0.14)
-      }
-      box(
-        boot,
-        a + 0.31,
-        1.5,
-        b + dir * 0.32,
-        0.065,
-        1.78,
-        0.069,
-        dir * (coat === red ? 0.45 : 1.57),
-      )
     }
   layer = g
   flush()
@@ -914,8 +883,8 @@ function company(x, z, n, rows, coat, dir, type, travel = 0, shift = 0) {
   let lower = null
   if (type) {
     lower = new T.InstancedMesh(
-      geo.box,
-      mat(coat === red ? 0xaaa18f : 0x736656),
+      gaiter(coat===red?0xa49b89:0x75654d,dir),
+      painted,
       strides.length,
     )
     lower.frustumCulled = false
@@ -1074,9 +1043,9 @@ function fight(dt) {
         let r = moving
           ? k * 0.47 * sin(7.5 * m + v * 0.34 + u * 0.12)
           : k * 0.08
-        dummy.position.set(u, 0.89 - 0.439 * cos(r), v - 0.439 * sin(r))
+        dummy.position.set(u,.89,v)
         dummy.rotation.set(r, 0, 0)
-        dummy.scale.set(0.183, 0.89, 0.222)
+        dummy.scale.set(1,1,1)
         dummy.updateMatrix()
         lower.setMatrixAt(i, dummy.matrix)
       })
@@ -1291,8 +1260,8 @@ function teleport(i) {
   }
   mark(i)
   switchMode(mode)
-  pitch = lake ? views[0][4] : mode === 'fly' ? 0.44 : i === 2 ? 0.026 : i === 3 ? 0.36 : 0.25
-  distance = i === 3 ? 1.4 : 1
+  pitch = lake ? views[0][4] : mode === 'fly' ? 0.44 : i === 2 ? -.093 : i === 3 ? 0.36 : 0.25
+  distance = i === 3 ? 1.4 : i===0 ? .81 : 1
   $('panel').hidden = true
   update(0, true)
 }
@@ -2036,21 +2005,11 @@ function update(dt, snap = false) {
     wings[1].rotation.z = -wings[0].rotation.z
   })
   let sw = sin(step) * (walk ? min(1, abs(vel) * 0.5) : 1)
-  body.position.y = walk
-    ? 0.881 + 0.037 * abs(sw)
-    : 0.259 + 0.017 * sin(t * 1.7)
-  body.rotation.y = walk ? 0 : -0.26 * sw
-  legs.forEach((l, i) => {
-    let sign = i ? 1 : -1
-    l.rotation.x = walk ? 0.56 * sw * sign : 1.7
-    l.shin.rotation.x = walk ? -0.41 * max(0, -sw * sign) : -0.98
-    let arm = arms[i]
-    arm.rotation.x = walk ? -0.59 * sw * sign : 0.71 + sign * (0.44 + 0.31 * sw)
-    arm.rotation.z = walk ? sign * 0.09 : 0.48
-  })
-  paddle.visible = paddling
-  paddle.position.set(0.365, 0.483 + 0.168 * cos(step), -0.45 + 0.25 * sw)
-  paddle.rotation.set(1.52 - 0.52 * sw, 0, 0.42, 'ZXY')
+  body.position.y = walk ? .89+.026*abs(sw) : .257+.024*sin(t*1.7)
+  paddle.visible=paddling
+  paddle.position.set(.396,.48+.109*cos(step),-.31+.225*sw)
+  paddle.rotation.set(1.48-.47*sw,0,.56,'ZXY')
+  animateGuide(walk,sw,t,vel,paddle,orbit)
   let w = water.material.uniforms
   w.clock.value = t
   w.wake.value = paddling ? vel/5.7 : 0
@@ -2058,7 +2017,8 @@ function update(dt, snap = false) {
   sky.material.uniforms.daylight.value=w.daylight.value=lake?1:0
   fog.color.set(lake?0xd0e2e6:0xe9c79d)
   sun.color.set(lake?0xfff1dc:0xffdcaa)
-  sun.position.y=lake?98:43
+  sun.target.position.set(pos.x,0,pos.z)
+  sun.position.set(pos.x+36,lake?86:32,pos.z-71)
   w.heading.value = boat.rotation.y
   w.boat.value.set(
     boat.position.x,
@@ -2097,7 +2057,7 @@ function update(dt, snap = false) {
       p = m.userData.hero ? m.position : m.parent.position
     let far = m.userData.hero
       ? 55
-      : m.geometry === geo.reed
+      : [geo.reed,geo.moss,geo.sedge].includes(m.geometry)
         ? 65
         : m.geometry === geo.cone
           ? min(range, 194)
@@ -2113,6 +2073,7 @@ function update(dt, snap = false) {
 }
 async function run() {
   await assets()
+  dress(scene,layer,man,boat,paddle,bird,tiles.filter(o=>o.userData.hero),dec,sun,renderer,mobile)
   teleport(0)
   let intro = true
   try {

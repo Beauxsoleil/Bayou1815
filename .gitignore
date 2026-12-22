@@ -7,3 +7,8 @@ index.html
 __pycache__/
 # Editable Blender files travel in the local release ZIP.
 assets/*.blend
+Unreal/Binaries/
+Unreal/DerivedDataCache/
+Unreal/Intermediate/
+Unreal/Saved/
+Unreal/Content/
