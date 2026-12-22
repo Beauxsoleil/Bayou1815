@@ -9,11 +9,38 @@ small,b,label{font:600 10px system-ui;letter-spacing:2px;text-transform:uppercas
 @media(max-width:540px){#buttons{flex-direction:column}#target{top:32%}#battle{top:77px}#ui small{font-size:8px}#target{max-width:80%}#info{max-width:67vw}}
 @media (max-height:500px) and (orientation:landscape){#target{top:13%;max-width:40%;font-size:12px}#battle{top:65px;max-width:190px}#actions{max-width:225px}#pad{width:112px;height:112px}#toast{top:57%;max-width:54%}}
 @media (max-width:540px){#toast{width:82%}#witness{min-width:175px}}
+
+#battle{top:95px;border-radius:2px 8px 8px 2px;box-shadow:0 6px 24px #03140f32}
+#battle.naval{width:285px;background:#102729ed}
+#stamp{float:right;font:600 12px system-ui;color:#eed3a0}
+#phase{font-size:19px;margin-bottom:4px}
+#lakeTools{margin-top:12px;border-top:1px solid #edd49f44;padding-top:9px}
+#context{font-size:14px;line-height:1.32;margin:9px 0;color:#efe5ca}
+#moment{width:100%;pointer-events:auto;cursor:pointer;color:#f7e9ca;background:#203739;border:1px solid #b2966366;padding:7px 4px;font:12px system-ui;border-radius:3px}
+#watch{color:#efd69e;margin-top:6px}#watch:hover{color:#172727}
+#time{margin:6px 0 10px}
+@media(max-width:740px),(pointer:coarse){
+#battle,#battle.naval{top:72px;font-size:12px;width:219px}
+#phase{font-size:15px}#stamp{font-size:10px}#context{font-size:13px}
+#battle small{letter-spacing:.6px}#moment{font-size:11px}#lakeTools{margin-top:7px;padding-top:6px}
+}
+@media(max-height:570px){#context,#battle.naval #phase{display:none}#battle.naval{top:70px;padding:6px}#battle button{padding:6px}#battle.naval #moment{margin-bottom:5px}#time{margin:2px 0}#lakeTools{margin-top:4px;padding-top:4px}}
+#welcome{position:absolute;bottom:91px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#f4d495}
+#welcome:hover{color:#102729}
+@media (max-width:740px),(pointer:coarse){#welcome{bottom:142px}}
+@media(max-height:500px){#welcome{bottom:auto;top:75px}}
+#lakeTools button{letter-spacing:.35px}
+@media(max-width:740px),(pointer:coarse){#lakeTools button{font-size:10px;padding:7px 5px}}
 </style>
 <body><div id=edge></div><div id=ui><small id=date>Bayou 1815</small><div id=loc>Preparing the bayou…</div><div id=info></div>
 <div id=buttons><button id=sound>Sound off</button><button id=note>Journal</button><button id=chart>Atlas</button></div>
 <button hidden id=witness style="position:absolute;top:36%;left:50%;transform:translateX(-50%)">Witness the British offer</button><div id=target hidden></div><div id=toast hidden></div>
-<div id=battle hidden><small>Chalmette · replay</small><div id=phase></div><input id=time type=range min=0 max=120 step=".1" aria-label="Battle timeline"><button id=play>Pause</button> <button id=reset>Replay</button> <button id=speed>1×</button></div>
-<div id=bottom><div id=actions></div><div id=tip></div></div><div id=pad><div id=stick></div></div><canvas id=radar width=264 height=264></canvas></div>
+<div id=battle hidden><small>Chalmette · replay</small><span id=stamp hidden></span><div id=phase></div><input id=time type=range min=0 max=120 step=".1" aria-label="Battle timeline"><button id=play>Pause</button> <button id=reset>Replay</button> <button id=speed>1×</button>
+<div id=lakeTools hidden>
+<select id=moment aria-label="Jump to a reported event"></select>
+<div id=context></div>
+<button id=vantage>Next view</button> <button id=labels>Hide IDs</button>
+</div></div>
+<button id=welcome hidden onclick="document.getElementById('chart').click()">Open Atlas to start The Dispatch →</button><div id=bottom><div id=actions></div><div id=tip></div></div><div id=pad><div id=stick></div></div><canvas id=radar width=264 height=264></canvas></div>
 <div id=panel hidden><article><button id=close>Resume ×</button><small>Bayou 1815 • Les Ailes de l’Acadie</small><div id=content></div></article></div>
 <script>/*GAME*/</script></body></html>

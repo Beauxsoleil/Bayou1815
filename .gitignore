@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.blend[0-9]*
+qa.js
+qa.html
+index.html
+__pycache__/
+# Editable Blender files travel in the local release ZIP.
+assets/*.blend

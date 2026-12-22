@@ -1,8 +1,16 @@
 # Bayou 1815 • Les Ailes de l’Acadie
 
-A playable historical exploration prototype, version 0.1.0. You play Étienne Beausoleil, an imagined Acadian boatman who can take the form of a great blue heron.
+A playable historical exploration prototype, version 0.2.0. You play Étienne Beausoleil, an imagined Acadian boatman who can take the form of a great blue heron.
+
+## New in 0.2.0 · Lake Borgne
+
+Open **Atlas → Watch Lake Borgne**. Look for the two gunboats ahead of the American line. Use the event menu to pause at a reported time, then press **Play** to continue. Choose **View · Flagship** for a clear look at No. 156. The view button cycles through the flagship, the British approach, No. 23, and the whole line without resetting the clock. Use **V** to switch between first and third person. Red ID tags mark captured vessels. **Hide IDs** removes the overlays.
+
+The two-minute replay covers about 10:30 a.m. to 12:40 p.m. on December 14, 1814. [History and sources](HISTORY.md) explains which times come from an eyewitness and which movements were staged for the game. The replay is separate from the guided campaign.
 
 ## Start playing
+
+The downloadable ZIP includes the ready-to-play build. From a Git checkout, run `npm ci` and `npm run build` first using Node.js 22 or later.
 
 Open **index.html** in a desktop browser with WebGL 2 and hardware acceleration. All models and code are embedded. The build works without a network connection. Online historical references in the journal are optional. If your device only previews downloaded HTML, serve the folder as static files. For local use on a computer, run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and visit http://127.0.0.1:8080/.
 
@@ -26,18 +34,19 @@ You can also use the atlas to visit all ten starting points independently. Choos
 
 Land over exposed ground, clear of trees and buildings. Landing moves you to the ground immediately. Keep the pirogue near a bank for a short walk back. The atlas lets you recover the boat even from far inland.
 
-**Save position** writes a single checkpoint in local browser storage, including your boat and replay time. **Load position** restores it. The guided route also remembers its last chapter separately. Browser privacy settings, a different URL, renaming the file or clearing site data can make a checkpoint unavailable. No accounts or cloud saves.
+**Save position** writes a single checkpoint in local browser storage, including your boat, camera, ship label preference and replay time. **Load position** restores it. The guided route also remembers its last chapter separately. Browser privacy settings, a different URL, renaming the file or clearing site data can make a checkpoint unavailable. No accounts or cloud saves.
 
 ## Editing
 
-- Open the three Blender projects in the assets directory to edit the boat and paddle, the animated heron or the winter cypress. The exports used in the game are the four GLB files. The character, architecture, other vegetation and formations are created in game.js.
+- The ZIP includes four Blender projects in assets for the pirogue and paddle, the animated heron, the winter cypress and the gunboat. The repository includes the five GLB runtime files. The gunboat and cypress also have generator scripts. The character, architecture, vegetation and land formations live in game.js. The launch fleet, oars, gunners, clock and capture sequence live in lake.js.
+- To rebuild the gunboat, run `blender -b --factory-startup --python-exit-code 1 -P gunboat.py` from this folder using Blender 5.3.1. Save any manual edits elsewhere first. The script replaces Gunboat.blend and Gunboat.glb. Keep the PivotGun object name and pivot intact for the replay.
 - Use Node.js 22 or newer, run `npm ci`, then `npm run build` to rebuild index.html from shell.html and game.js. The included build is ready to run. Three.js is distributed under the accompanying MIT license.
 - Blender 4.3.2 can regenerate the cypress with `blender -b -P cypress.py`. This replaces both cypress files. Preserve edits first.
-- Playwright tests use Python. Install playwright and its Chromium browser or set CHROME to your local Chromium executable. Run `python checks.py`, `python touch.py` and `python route-test.py` from this directory. The last test builds a temporary instrumented copy for deterministic movement. It steers the character through the route using the game's movement and collision loop. It does not evaluate human handling or historical fidelity.
+- Playwright tests use Python. Install playwright and its Chromium browser or set CHROME to your local Chromium executable. Run `python checks.py`, `python touch.py`, `python lake-test.py` and `python route-test.py` from this directory. The last test builds a temporary instrumented copy for deterministic movement. It steers the character through the route using the game's movement and collision loop. It does not evaluate human handling or historical fidelity.
 - To serve publicly, the only file required is index.html. No public deployment was made.
 
 ## Scope
 
-This is an exploration game and an observer’s reconstruction. You can move during combat and replay the events. You cannot command formations, fire weapons, or change the outcome. The two-minute timelines condense events. Troops represent units, with scripted movement, shared equipment and simplified uniforms. The Lake Borgne replay depicts the approach with a text outcome. Buildings are exterior models. The scenes use a stylized terrain, simplified collision, simulated ripples and a rocking boat. There is no hydrodynamic solver, swimming, full wildlife simulation, surveyed map, or continuous historical campaign. The same dawn lighting and largely winter vegetation appear across the dates. The December and September scenes are local vignettes. Change dates through the atlas before exploring other regions.
+This is an exploration game and an observer’s reconstruction. You can move during combat and replay the events. You cannot command formations, fire weapons, or change the outcome. The two-minute timelines condense events. Troops represent units, with scripted movement, shared equipment and simplified uniforms. The Lake Borgne replay uses scripted approaches and boarding parties. Boats can overlap in the crush. Oars, smoke, crew size and vessel damage are simplified. Buildings are exterior models. The scenes use a stylized terrain, simplified collision, simulated ripples and a rocking boat. There is no hydrodynamic solver, swimming, full wildlife simulation, surveyed map, or continuous historical campaign. Lake Borgne has daylight. The other scenes share dawn lighting, and vegetation remains largely winter across the dates. The December and September scenes are local vignettes. Change dates through the atlas before exploring other regions.
 
 See HISTORY.md for historical sourcing and limitations.

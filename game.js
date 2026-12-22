@@ -1,3 +1,5 @@
+import gunboat from './assets/Gunboat.glb'
+import { createLake, episodes, lakeTime } from './lake.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -29,6 +31,7 @@ try {
 document.body.append(renderer.domElement)
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(59, 1, 0.085, 1500)
+cam.layers.enable(1) // The reflector only sees physical objects on layer zero.
 function resize() {
   renderer.setPixelRatio(min(devicePixelRatio, mobile ? 1.2 : 1.5))
   renderer.setSize(innerWidth, innerHeight)
@@ -45,10 +48,32 @@ scene.add(sun, new T.HemisphereLight(0xfff1dc, 0x9b8774, 1.66))
 const sky = new T.Mesh(
   new T.SphereGeometry(1190, 32, 24),
   new T.ShaderMaterial({
+    uniforms: { daylight:{value:0}, seconds:{value:0} },
     side: T.BackSide,
     depthWrite: false,
     vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 dir;void main(){vec3 d=normalize(dir);float s=max(0.,dot(d,normalize(vec3(.34,.155,-1.)))); vec3 c=mix(vec3(.84,.59,.36),vec3(.095,.26,.37),smoothstep(-.04,.55,d.y));c+=vec3(1.,.64,.28)*(pow(s,10.)*.45+pow(s,300.)*.6+smoothstep(.99942,.99962,s)*3.);gl_FragColor=vec4(c,1.);
+    fragmentShader: `varying vec3 dir;
+uniform float daylight, seconds;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float cloud(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+             mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+void main(){
+  vec3 d=normalize(dir);
+  vec3 light=normalize(vec3(.34,mix(.155,1.24,daylight),-1.));
+  float s=max(0.,dot(d,light));
+  vec3 low=mix(vec3(.84,.59,.36),vec3(.63,.76,.79),daylight);
+  vec3 high=mix(vec3(.062,.17,.26),vec3(.055,.23,.43),daylight);
+  vec3 c=mix(low,high,smoothstep(-.04,.60,d.y));
+  vec2 p=d.xz/(.085+max(.0,d.y))*vec2(1.4,3.)+seconds*.008;
+  float a=cloud(p)*.58+cloud(p*2.2)*.28+cloud(p*5.1)*.14;
+  c=mix(c,mix(vec3(.96,.73,.55),vec3(.97,.99,1.),daylight),
+        smoothstep(.49,.8,a)*.66*smoothstep(.01,.16,d.y));
+  c+=mix(vec3(1.,.64,.28),vec3(1.),daylight)*(pow(s,10.)*.38+pow(s,300.)*.67+smoothstep(.99942,.99962,s)*3.);
+  gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
   }),
@@ -65,6 +90,8 @@ const water = new Reflector(new T.PlaneGeometry(4300, 4300), {
     uniforms: {
       ...sh.uniforms,
       heading: { value: 0 },
+      daylight: { value: 0 },
+      wake: { value: 0 },
       clock: { value: 0 },
       mist: { value: 0.012 },
       boat: { value: V() },
@@ -76,17 +103,27 @@ const water = new Reflector(new T.PlaneGeometry(4300, 4300), {
         'pos=(modelMatrix*vec4(position,1.)).xyz; vUv =',
       ),
     fragmentShader: `
-uniform sampler2D tDiffuse;uniform float clock,mist,heading;uniform vec3 boat;varying vec3 pos;varying vec4 vUv;
+uniform sampler2D tDiffuse;uniform float clock,mist,heading,daylight,wake;uniform vec3 boat;varying vec3 pos;varying vec4 vUv;
 void main(){vec2 p=pos.xz;float t=clock;float dist=length(cameraPosition-pos);float a=sin(p.x*4.+p.y*9.+t+sin(p.x*3.))+sin(17.*p.y-1.7*t+sin(p.x*6.+t))+sin(p.x*2.-p.y*3.+t);
 vec2 local=mat2(cos(heading),sin(heading),-sin(heading),cos(heading))*(p-boat.xz);
 if(abs(local.y)<1.94 && abs(local.x)<.333*(1.-pow(abs(local.y)/2.34,2.65)))discard;
 float r=length(p-boat.xz);float ripple=sin(r*12.-t*5.)*exp(-.32*r)*boat.y;
+float trail=local.y*sign(wake);
+float arm=abs(local.x)-(.25+.29*trail);
+float kelvin=sin(arm*16.+.7*sin(trail*2.-t))*exp(-abs(arm)*2.8)
+   *smoothstep(-.3,1.,trail)*(1.-smoothstep(1.,12.,trail))*abs(wake);
+ripple+=kelvin*.85;
+a+=daylight*.45*sin(p.x*2.8+p.y*3.2+t*1.15);
 vec2 uv=vUv.xy/vUv.w+vec2(sin(a+t)*.002,a*.004+ripple*.016)*min(1.,16./dist);
 vec3 refl=texture2D(tDiffuse,uv).rgb;
 float f=pow(1.-abs(normalize(cameraPosition-pos).y),3.);
-vec3 c=mix(vec3(.024,.062,.055),refl,.32+.59*f);c+=vec3(.028,.024,.018)*(a*.24+ripple*1.6);
-c+=vec3(1.,.8,.46)*pow(max(0.,dot(normalize(pos-cameraPosition),normalize(vec3(.34,-.16,-1.)))),110.)*smoothstep(1.2,2.95,a);
-gl_FragColor=vec4(mix(c,vec3(.815,.57,.355),1.-exp(-mist*mist*dist*dist)),1.);
+float river=1.-smoothstep(63.,114.,abs(p.x+66.));
+vec3 depth=mix(vec3(.016,.051,.04),vec3(.14,.09,.044),river);
+depth=mix(depth,vec3(.025,.129,.16),max(daylight,smoothstep(385.,615.,p.y)));
+vec3 c=mix(depth,refl,.29+.65*f);
+c+=vec3(.24,.29,.26)*max(kelvin,0.);c+=vec3(.028,.024,.018)*(a*.24+ripple*1.6);
+c+=vec3(1.,.8,.46)*pow(max(0.,dot(normalize(pos-cameraPosition),normalize(vec3(.34,-mix(.16,1.24,daylight),-1.)))),110.)*smoothstep(1.2,2.95,a);
+gl_FragColor=vec4(mix(c,mix(vec3(.815,.57,.355),vec3(.63,.76,.79),daylight),1.-exp(-mist*mist*dist*dist)),1.);
 #include <colorspace_fragment>
 }`,
   },
@@ -715,12 +752,17 @@ let boat = group(),
   paddle = group(man),
   mixer
 async function assets() {
-  let [h, p, b, tree] = await Promise.all([
+  let [h, p, b, tree, shipModel] = await Promise.all([
     load(hull),
     load(blade),
     load(heron),
     load(cypress),
+    load(gunboat),
   ])
+  const originalLayer = layer
+  layer = dec
+  renderLake = createLake(dec, shipModel.scene, tex, stop, noise)
+  layer = originalLayer
   for (let [z, a] of [
     [-56, -1],
     [-60, 1],
@@ -766,60 +808,48 @@ for (let i = 0; i < 14; i++) {
   box(0xafa384, x, 2.51, z, 3.31, 3.31, 4.7, 0, 0, 0.785)
 }
 flush()
-let dec = (layer = group()),
-  lakeClock = 0,
-  boats = []
-for (let j = 0; j < 5; j++) {
-  let x = 446 + 7 * sin(j * 3.2),
-    z = -187 + j * 23
-  put('ball', pine, x, 0.34, z, 4, 2.58, 16)
-  box(0x88502b, x, 1.2, z, 3.2, 0.29, 10)
-  put('log', pine, x, 5, z, 0.19, 10, 0.19)
-  for (let k of [-1, 1]) {
-    box(cream, x, 6, z + 2 * k, 0.09, 5.1, 3.68, 0.11)
-    put('log', iron, x + 1.23, 1.81, z + k * 3, 0.37, 2.31, 0.37, 0, 0, 1.57)
-  }
-  stop(x, z, 4.1, 15, 10)
-}
-flush()
-for (let j = 0; j < 20; j++) {
-  let g = group(dec),
-    z = -190 + (j % 10) * 10
-  layer = g
-  put('ball', pine, 0, 0.19, 0, 9, 1.53, 2.51)
-  box(plank, 0, 0.76, 0, 6.6, 0.12, 1.87)
-  for (let k = 0; k < 5; k++)
-    for (let a of [-1, 1]) {
-      put('log', navy, k - 2, 1.09, a * 0.61, 0.43, 0.69, 0.43)
-      put('bud', skin, k - 2, 1.56, a * 0.61, 0.28, 0.31, 0.28)
-      box(pine, k - 2, 0.74, a * 1.71, 0.1, 0.073, 3.81, a * 0.312, 0.27, 0)
-    }
-  flush()
-  boats.push({ g, z, x: 525 + floor(j / 10) * 24 + R(-5, 5) })
-}
-let lake = false
+const dec = group()
+let lake = false, lakeClock = 0, renderLake, angleIndex = 0, labels = true
+const views = [
+  [399, -58, 70, .59, .59, 'The line'],
+  [442, -126, 9, .76, .246, 'Flagship'],
+  [519, -164, 19, -1.92, .29, 'British boats'],
+  [426, -181, 12, .68, .31, 'No. 23'],
+]
 function lakeFight(dt) {
   if (playing) lakeClock = min(120, lakeClock + dt * rate)
-  for (let { x, g, z } of boats) {
-    let f = ease((lakeClock - (x > 539 ? 24 : 0)) / 80)
-    g.position.set(
-      mix(x, x > 539 ? 476 : 459, f),
-      0.08 * sin(lakeClock * 2 + z),
-      z,
-    )
-    g.rotation.x = 0.04 * sin(lakeClock * 2.6 + x)
-  }
-  $('phase').textContent =
-    lakeClock < 23
-      ? 'British boats approach'
-      : lakeClock < 78
-        ? 'Closing on the gunboats'
-        : lakeClock < 106
-          ? 'Boarding action begins'
-          : 'American flotilla captured'
+  renderLake(lakeClock, cam.position, playing, labels)
+  const {index,time} = lakeTime(lakeClock)
+  $('phase').textContent = episodes[index][1]
+  $('context').textContent = episodes[index][2]
+  $('stamp').textContent = time
   $('time').value = lakeClock
-  $('play').textContent =
-    lakeClock >= 120 ? 'Restart' : playing ? 'Pause' : 'Play'
+  $('play').textContent = lakeClock >= 120 ? 'Restart' : playing ? 'Pause' : 'Play'
+  if (+$('moment').value !== index) $('moment').value = index
+  $('vantage').textContent = 'View · '+views[(angleIndex+1)%views.length][5]
+}
+$('moment').innerHTML = episodes.map(([m,title],i)=>
+  `<option value="${i}">${lakeTime(m*120/130).time} · ${title}</option>`).join('')
+$('moment').onchange = e => {
+  lakeClock = episodes[+e.target.value][0] * 120 / 130
+  playing = false
+  e.target.blur()
+}
+$('vantage').onclick = () => {
+  angleIndex = (angleIndex+1)%views.length
+  const [x,z,y,heading,tilt] = views[angleIndex]
+  clear()
+  switchMode('fly')
+  pos.set(x,y,z)
+  view = angleIndex !== 0
+  yaw = heading
+  pitch = tilt
+  distance = 1
+  update(0,true)
+}
+$('labels').onclick = () => {
+  labels = !labels
+  $('labels').textContent = labels ? 'Hide IDs' : 'Show IDs'
 }
 layer = jan
 let formations = []
@@ -1177,9 +1207,9 @@ const sites = [
   [
     'Lake Borgne',
     '14 December · Gunboats',
-    501,
-    -87,
-    'British rowing boats closed with the American gunboats on December 14, 1814. After a hard fight the British took the flotilla. The lake was an approach to the city through the wetlands. Here twenty model boats stand in for a much larger British force. The scene shows the approach, with the outcome given as text.',
+    views[0][0],
+    views[0][1],
+    'British rowing boats closed with the American gunboats on December 14, 1814. After a hard fight the British took the flotilla. The lake was an approach to the city through the wetlands. Jones reported 42 heavy boats and three light gigs. The replay shows the 42 heavy craft. Look for Nos. 156 and 163 ahead of the line. The current had pulled them out of position. Red labels indicate capture. The clock follows Jones’s account, with estimated times for the intermediate captures. Boat designs, spacing, steering and crews are illustrative.',
   ],
 ]
 const pos = V(),
@@ -1235,14 +1265,18 @@ function teleport(i) {
   $('battle').querySelector('small').textContent = lake
     ? 'Lake Borgne · replay'
     : 'Chalmette · replay'
+  $('lakeTools').hidden = $('stamp').hidden = !lake
+  $('battle').classList.toggle('naval', lake)
   if (lake) {
+    angleIndex = 0
+    $('vantage').textContent = 'Next view'
     lakeClock = 0
     playing = true
   }
 
   let [, , x, z] = sites[i]
   pos.set(x, ground(x, z), z)
-  yaw = [0, 0.45, PI / 2, PI, 0, 0, 0.035, PI, PI, -0.18][i]
+  yaw = [0, 0.45, PI / 2, PI, 0, 0, 0.035, PI, PI, views[0][3]][i]
   goal = -1
   mode = i === 0 ? 'boat' : [4, 5, 8, 9].includes(i) ? 'fly' : 'walk'
   if (mode === 'boat') {
@@ -1250,14 +1284,14 @@ function teleport(i) {
     boat.position.copy(pos)
     boat.rotation.y = -yaw
   }
-  if (mode === 'fly') pos.y = lake ? 32 : 54
+  if (mode === 'fly') pos.y = lake ? views[0][2] : 54
   if (i >= 3 && i <= 5) {
     btime = 0
     playing = true
   }
   mark(i)
   switchMode(mode)
-  pitch = mode === 'fly' ? 0.44 : i === 2 ? 0.026 : i === 3 ? 0.36 : 0.25
+  pitch = lake ? views[0][4] : mode === 'fly' ? 0.44 : i === 2 ? 0.026 : i === 3 ? 0.36 : 0.25
   distance = i === 3 ? 1.4 : 1
   $('panel').hidden = true
   update(0, true)
@@ -1626,6 +1660,7 @@ function savePosition() {
       'bayou1815.checkpoint',
       JSON.stringify({
         xyz: pos.toArray(),
+        pitch, view, orbit, distance, angleIndex, labels,
         mode,
         boat: boat.position.toArray(),
         angle: boat.rotation.y,
@@ -1673,6 +1708,15 @@ function resumePosition() {
     chapter = saved.chapter
     $('speed').textContent = rate + '×'
     switchMode(saved.mode)
+    if ([saved.pitch,saved.orbit,saved.distance].every(Number.isFinite)) {
+      pitch=saved.pitch
+      orbit=saved.orbit
+      distance=saved.distance
+      view=!!saved.view
+      angleIndex = views[saved.angleIndex] ? saved.angleIndex : 0
+      labels = saved.labels !== false
+      $('labels').textContent=labels?'Hide IDs':'Show IDs'
+    }
     update(0, true)
   } catch {
     say('There is no saved position on this device.')
@@ -1680,6 +1724,7 @@ function resumePosition() {
 }
 
 function panel(atlas) {
+  $('welcome').hidden=true
   if (!$('panel').hidden) {
     $('panel').hidden = true
     return
@@ -1690,7 +1735,7 @@ function panel(atlas) {
     i = region()
   el.innerHTML = atlas
     ? `<h1>Field atlas</h1><p>Choose a starting point or follow a bearing in the current world. Distances and geography are compressed.</p><div id=list></div><small>${seen.size} of 10 entries visited • ✓ visited</small><p>Grande Terre and Lake Borgne offer earlier dates. Battle starts reset the two-minute replay.</p><button id=pin>Guide me to the next place</button> <button id=home>Return to boat</button>`
-    : `<h2>${sites[i][0]}</h2><p>${sites[i][4]}</p><small>Étienne’s field guide</small><p>Use the stick or W/S to travel, A/D to turn. Drag to look. Fly from land or boat. Rise and dive with Space and Shift. Land over clear ground. Step out within 5 m of shore. Your pirogue stays behind.</p><p>Open Atlas for fast travel and dated scenes. The replay compresses events into two minutes. Numbers, terrain, troop paths and timing are illustrative.</p><small>Historical references</small><p><a href="https://www.loc.gov/resource/g4014n.ct000684/" target="_blank" rel="noopener">1815 city survey</a> · <a href="https://www.loc.gov/resource/g4014n.ct002007/" target="_blank" rel="noopener">Campaign map</a> · <a href="https://www.nps.gov/people/jeanlafitte.htm" target="_blank" rel="noopener">Jean Lafitte</a> · <a href="https://www.nps.gov/jela/learn/nature/plants.htm" target="_blank" rel="noopener">Wetland flora</a> · <a href="https://history.army.mil/Portals/143/Images/Publications/Publication%20By%20Title%20Images/G%20Pdf/cmhPub_74-7.pdf" target="_blank" rel="noopener">U.S. Army campaign history</a></p><button id=home>Return to boat</button>`
+    : `<h2>${sites[i][0]}</h2><p>${sites[i][4]}</p><small>Étienne’s field guide</small><p>Use the stick or W/S to travel, A/D to turn. Drag to look. Fly from land or boat. Rise and dive with Space and Shift. Land over clear ground. Step out within 5 m of shore. Your pirogue stays behind.</p><p>Open Atlas for fast travel and dated scenes. The replay compresses events into two minutes. Numbers, terrain, troop paths and timing are illustrative.</p>${lake ? '<small>Lake Borgne sources</small><p><a href="https://louisiana-anthology.org/texts/latour/latour--appendices.html" target="_blank" rel="noopener">Jones’s report</a> · <a href="https://www.history.navy.mil/today-in-history/december-14.html" target="_blank" rel="noopener">Naval History and Heritage Command</a></p>' : ''}<small>Historical references</small><p><a href="https://www.loc.gov/resource/g4014n.ct000684/" target="_blank" rel="noopener">1815 city survey</a> · <a href="https://www.loc.gov/resource/g4014n.ct002007/" target="_blank" rel="noopener">Campaign map</a> · <a href="https://www.nps.gov/people/jeanlafitte.htm" target="_blank" rel="noopener">Jean Lafitte</a> · <a href="https://www.nps.gov/jela/learn/nature/plants.htm" target="_blank" rel="noopener">Wetland flora</a> · <a href="https://history.army.mil/Portals/143/Images/Publications/Publication%20By%20Title%20Images/G%20Pdf/cmhPub_74-7.pdf" target="_blank" rel="noopener">U.S. Army campaign history</a></p><button id=home>Return to boat</button>`
   if (atlas) {
     atlasMap(el)
     let n = 0,
@@ -1714,6 +1759,11 @@ function panel(atlas) {
     checkpoint.innerHTML =
       '<button id=savepos>Save position</button> <button id=loadpos>Load position</button>'
     choices.after(checkpoint)
+    const watch = document.createElement('button')
+    watch.id='watch'
+    watch.textContent='Watch Lake Borgne →'
+    watch.onclick=()=>{chapter=0;teleport(9)}
+    checkpoint.append(' ',watch)
     $('savepos').onclick = () => {
       $('panel').hidden = true
       savePosition()
@@ -1763,6 +1813,7 @@ function code(e) {
   return e.code.replace('Key', '').replace('Left', '').replace('Right', '')
 }
 onkeydown = (e) => {
+  if (e.target.tagName === 'SELECT') return
   let k = code(e)
   if (e.code === 'Space') e.preventDefault()
   if (!e.repeat) act(k)
@@ -1908,6 +1959,7 @@ function display() {
 }
 function update(dt, snap = false) {
   t += dt
+  if (vel || mode!=='boat') $('welcome').hidden=true
   if (enabled && t > nextAmbience) {
     noise(3, 0.057, 410)
     if (region() === 0 && Math.random() < 0.45) callBird()
@@ -1928,7 +1980,7 @@ function update(dt, snap = false) {
   let ox = pos.x,
     oz = pos.z
   function move(x, z) {
-    if (x < -570 || x > 558 || z < -684 || z > 760) return
+    if (x < -570 || x > (lake ? 625 : 558) || z < -684 || z > 760) return
     let h = ground(x, z)
     if (
       fly ||
@@ -1969,7 +2021,7 @@ function update(dt, snap = false) {
   bird.rotation.order = 'YXZ'
   bird.rotation.y = -yaw
   bird.rotation.z = mix(bird.rotation.z, -turn * 0.51, 1 - exp(-dt * 4))
-  bird.rotation.x = 0.14 * lift
+  bird.rotation.x = 0.14 * (lift + Number(!!keys.Space) - Number(!!keys.Shift))
   mixer.update(dt)
   flock.forEach(({ g, wings }, i) => {
     let phase = t * 0.12 - i * 0.069,
@@ -2001,6 +2053,12 @@ function update(dt, snap = false) {
   paddle.rotation.set(1.52 - 0.52 * sw, 0, 0.42, 'ZXY')
   let w = water.material.uniforms
   w.clock.value = t
+  w.wake.value = paddling ? vel/5.7 : 0
+  sky.material.uniforms.seconds.value=t
+  sky.material.uniforms.daylight.value=w.daylight.value=lake?1:0
+  fog.color.set(lake?0xd0e2e6:0xe9c79d)
+  sun.color.set(lake?0xfff1dc:0xffdcaa)
+  sun.position.y=lake?98:43
   w.heading.value = boat.rotation.y
   w.boat.value.set(
     boat.position.x,
@@ -2030,6 +2088,7 @@ function update(dt, snap = false) {
   }
   sky.position.copy(cam.position)
   fog.density = (0.0135 - (fly ? 0.004 : 0)) / (1 + max(pos.y, 0) * 0.048)
+  if (lake) fog.density *= .58
   w.mist.value = fog.density
   fight(dt)
   let range = min(680, 127 + pos.y * 5)
@@ -2060,7 +2119,10 @@ async function run() {
     intro = !localStorage.bayouIntro
     localStorage.bayouIntro = '1'
   } catch {}
-  if (intro) say('Open Atlas to begin The Dispatch, or explore freely.')
+  if (intro) {
+    $('welcome').hidden=false
+    setTimeout(()=> $('welcome').hidden=true, 8500)
+  }
   let last = performance.now()
   function tick(now) {
     let dt = min(0.09, (now - last) / 1000)

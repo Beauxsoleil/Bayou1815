@@ -3,8 +3,24 @@
 ## What the dates mean
 
 - **3 September 1814** — The British sought Barataria leader Jean Lafitte’s help. The offer included money, land, protection and naval rank. He delayed his response and notified Louisiana officials. The American raid later that month is why the island appears in two states. Étienne is fictional. The game invents his delivery of a message, the meeting arrangement, the warehouse plan and the specific remains.
-- **14 December 1814** — British rowing boats closed on American gunboats at Lake Borgne. The game depicts five gunboats and a reduced set of rowing boats. Their geometry, headings, spacing and timing are interpretive. No attempt is made to simulate ship boarding.
+- **14 December 1814** — British rowing boats closed on American gunboats at Lake Borgne. The game depicts five American gunboats and 42 heavy British boats. See the reconstruction notes below.
 - **8 January 1815** — American defenses between the Mississippi and swamp faced a major British attack. The Rodriguez Canal, parapet, two flanks and separate west bank action are the main spatial anchors. The British west bank success did not reverse their east bank defeat. Locations of individual figures, narrow rectangular columns, tents, artillery intervals and effects are illustrative. The replay omits many intermediate events, including specific injuries and losses.
+
+## Lake Borgne reconstruction
+
+The replay uses [Thomas ap Catesby Jones’s report, reprinted in Latour’s appendices](https://louisiana-anthology.org/texts/latour/latour--appendices.html). Search the transcript for “Malheureux island” to find the account. The [Naval History and Heritage Command’s December 14 entry](https://www.history.navy.mil/today-in-history/december-14.html) corroborates the two failed attempts on the flagship. Its [collection record for KN-10881](https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nara-series/kn-series/KN-10000/KN-10881.html) identifies all five gunboats.
+
+| Reported time | Event represented |
+|---|---|
+| 10:30 a.m. | British boats advance. The ebb has pushed Nos. 156 and 163 ahead of the others. |
+| 10:50 a.m. | The British line returns fire after the Americans have opened up. |
+| About 11:49 a.m. | Three boats try to board No. 156. Jones reports two sunk. Four more try again. |
+| About 12:10 p.m. | No. 156 falls. The British turn its guns on the remaining Americans. |
+| 12:40 p.m. | No. 23, the last gunboat holding out, surrenders. |
+
+**Confidence.** The overall sequence and identities have strong support. Times are one participant’s estimates. The game compresses 130 minutes into 120 seconds at 1×. The labels are a modern viewing aid. The red change shows capture and does not represent the precise moment flags came down.
+
+**Interpretation.** Jones counted 42 heavy boats plus three light gigs. Only the heavy craft appear. The earlier loss of the tender Alligator falls outside the replay. Jones estimated the forward displacement at roughly 100 yards. The model uses 22 game metres to keep both ranks in view. The order and timing of the other three captures, the second attempt’s exact time, crew actions, gun orientation, smoke, distances and silhouettes are artistic decisions. The same original Blender hull stands in for all five American vessels. No survey or construction plan underlies the model.
 
 ## Sources and limits
 
