@@ -30,5 +30,5 @@ def import_fbx(path):
     assert item, str(path)
     u.log('BAYOU_IMPORT '+path.stem+' '+str(item.get_bounds()))
 for path in sorted(inputs.glob('*.fbx')):
-    if not lib.does_asset_exist(dst+'/'+path.stem):import_fbx(path)
+    if path.stem in os.getenv("BAYOU_REFRESH","").split(",") or not lib.does_asset_exist(dst+'/'+path.stem):import_fbx(path)
 u.log('BAYOU_ASSETS_READY '+str(len(lib.list_assets(dst))))

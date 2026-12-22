@@ -4,7 +4,7 @@ from pathlib import Path
 from mathutils import Vector as V, Matrix as M
 from math import pi,cos,sin,tau
 root=Path(__file__).resolve().parents[1]
-assets=root.parent/'Bayou1815'/'assets'
+assets=Path(os.environ.get('BAYOU_ASSETS',root/'Art' if (root/'Art').is_dir() else root.parent/'Bayou1815'/'assets'))
 folder=Path(os.environ['BAYOU_FBX']).resolve()
 folder.mkdir(exist_ok=True,parents=True)
 random.seed(1815)

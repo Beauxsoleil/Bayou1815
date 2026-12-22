@@ -1,35 +1,45 @@
-# Bayou 1815 · Barataria at first light
+# Bayou 1815 · The dispatch
 
-## Play in Unreal Engine 5.9
+Version 0.4.0 for Unreal Engine 5.9. Play as Étienne Beausoleil, a fictional Cajun boatman who can turn into a great blue heron.
 
-Open **Bayou1815.uproject**, let shader preparation finish and press **Play** in the editor. Click the viewport to capture input. Press Escape to stop playing. The compiled editor module is available in the local working project. The portable source ZIP includes the level, materials and 30 meshes. Allow Unreal to rebuild the module when opening the extracted copy with Xcode installed.
+## Start playing
 
-Follow the channel as it curves left toward the fishing camp. Approach the end of the dock and press E. On foot, walk up the planks to the gallery. Press F to take flight and hold Space to rise past the treetops. Use B to return to the boat from anywhere.
+On this Mac, double-click Play.command inside the compiled working project. For editing, open Bayou1815.uproject in Unreal, press Play and click the viewport. The portable project ZIP has the C++ source and imported assets. Rebuild its editor module with Unreal and Xcode before launching the extracted copy.
+
+**Take the dispatch.** Press **6** to reach Grande Terre. Walk straight down the pier toward the landing party. Read the field notes with **J** and press **G** within five metres of the marker. In New Orleans, walk between the market stalls and cross the Place d'Armes toward the cathedral. Press **G** there to advance to January 8. A gold square and distance readout guide you. This short story uses separate scenes and time jumps. You may also visit any location directly.
+
+**Watch the battle.** Press **2** to stand between the batteries on Line Jackson. Try **P** to pause during the assault around 0:47, then **3** to fly above the British approach. Look across the river with **4** around 1:35. The three viewpoints share one clock. You can move while paused. Leaving the battlefield resets its replay. Use **B** for the pirogue and **E** beside either bank.
 
 | Key | Action |
-| --- | --- |
-| W / S | Paddle, walk or fly forward and back |
-| A / D | Turn |
-| Mouse / wheel | Look around and change distance |
-| R / V | Recenter view / switch perspective |
-| E | Step onto a nearby bank or dock, or reboard nearby |
-| F | Become a great blue heron or land on nearby ground. Over open water you return to your boat |
-| Space / Left Shift | Gain or lose height in flight |
-| Left Shift | Run on foot |
-| H | Toggle controls |
-| B | Return to pirogue |
+|---|---|
+| 1 | Barataria at dawn |
+| 2 / 3 / 4 | Line Jackson, British approach, west bank |
+| 5 / 6 | New Orleans, Grande Terre |
+| W / S, A / D | Move forward or back, turn |
+| Mouse / wheel | Look around, zoom |
+| R / V / H | Recenter, switch perspective, hide or show controls |
+| E / B | Go ashore or reboard nearby, return to the pirogue |
+| F | Take flight or land on clear ground. Over open water you return to the boat |
+| Space / Left Shift | Rise or descend in flight. Shift also runs on foot |
+| G / J | Continue on foot near a story marker, toggle field notes |
+| P / T / Left or Right arrow | Pause or resume, restart, rewind or advance ten seconds |
 
-## Scope and provenance
+## Historical interpretation
 
-This short, bounded waterway is an imagined Barataria fishing camp. It is a playable Unreal environment study. The campaign, historical notes, New Orleans, Grande Terre and battle replays are in the companion browser game. The cabin is an exterior. Navigation approximates the banks, gallery, trunks and dock. Branches can intersect the camera or bird. The water uses shader ripples, reflections and a speed-dependent wake. The bird cycles through eight mesh poses. These are artistic reconstructions.
+The preserved landscape, the 1815 street grid and period descriptions informed the composition. The playable distances, number of people, routes, buildings and shot timing are artistic choices.
 
-Étienne’s head and neck derive from MakeHuman hm08, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) by Data Collection AB, Joel Palmius and Jonas Hauquier in September 2020.
+- The [National Park Service account of Jean Lafitte](https://www.nps.gov/people/jeanlafitte.htm) describes the British approach and the Baratarians' activities, including the slave trade. The camp layout and the boatman's errand are invented. The boats use shared models.
+- The New Orleans scene uses the [1815 survey](https://www.loc.gov/resource/g4014n.ct000684/), the [history of St. Louis Cathedral](https://64parishes.org/entry/st-louis-cathedral-2) and the [Cabildo history](https://64parishes.org/entry/the-cabildo). The church has two bell-shaped tower roofs. The design omits the later central tower and the Cabildo's later mansard.
+- The [NPS Chalmette handbook](https://irma.nps.gov/DataStore/FileSource/Get/2194937?filename=ChalmetteHistoricHandbook29.pdf) and [riverfront history](https://www.nps.gov/parkhistory/online_books/jela/lost_riverfront/Part_1.pdf) informed the canal, defensive line and harvested fields. The [fifteen-stripe flag](https://www.nps.gov/articles/000/lewis-and-clark-s-american-flag.htm) serves as an orientation aid. The two-minute observer replay condenses the January 8 assault and later west bank action. The 628 figures stand for larger formations. Uniforms and batteries are illustrative.
 
-## Developer notes
+The game uses handmade meshes, painted vertex colors, simulated ripples, a shader wake, smoke and synthesized sound effects. The building interiors, civilian routines and individual casualties are outside this version. Troops have simplified animation. Trees, crowds and some objects can intersect the camera, boat or character. The heron cycles through eight wing poses. There is no persistent checkpoint in this Unreal build. The companion browser version includes the longer story, checkpoint, atlas and Lake Borgne replay.
 
-The repository stores the Unreal C++ and generation scripts under Unreal. The editable Blender scenes and imported project assets are included in the local release archives. For everyday editing start from the Unreal ZIP. Keep a copy of edited assets before regenerating the level.
+Étienne's head and the soldier heads derive from the MakeHuman hm08 mesh, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) by Data Collection AB, Joel Palmius and Jonas Hauquier in September 2020.
 
-1. Place Bayou1815UE alongside the extracted Bayou1815 folder with its five .blend files in assets. Set BAYOU_FBX to a scratch directory. Run Blender 5.3 in background mode with Tools/export.py and then Tools/landscape.py using the same directory.
-2. Build Bayou1815Editor for Mac Development. For a clean content rebuild, run UnrealEditor-Cmd with the absolute .uproject path, -unattended -nullrhi -run=pythonscript and -script= followed by the absolute path to Tools/import_models.py. Keep BAYOU_FBX set. This imports missing meshes. For an existing mesh, reimport its FBX in the editor.
-3. Run that command again with Tools/create_level.py. This replaces generated actors prefixed B1815_ and the generated materials. The scene is generated from a fixed seed. Keep the height function in BayouGuide.cpp in sync with the landscape scripts.
-4. For a rendered check run UnrealEditor-Cmd with the project file and -game -RenderOffscreen -windowed -ResX=1600 -ResY=900 -unattended -BayouAudit. Check Saved for three screenshots and the log for BAYOU_CHECK movement, dock, fly and board. The audit exits automatically in development builds.
+## Source and reproducibility
+
+The Git repository contains the Unreal code and authoring tools. The local project archive includes the generated Unreal Content and the seven Blender files. The two new Blender libraries show one mesh at a time. Use the Outliner to switch the visible mesh. The level layouts are in Unreal.
+
+1. For routine editing open the supplied project. For regeneration, set BAYOU_FBX to an empty scratch folder. Set BAYOU_ASSETS to the folder with Bayou1815.blend, Cypress.blend, Gunboat.blend, Heron.blend and Etienne.blend. In Blender 5.3 run Tools/export.py, landscape.py, chalmette.py and ports.py using background mode and --python-exit-code 1. The last two scripts also write Chalmette.blend and Ports.blend beside the scratch folder. Back up edits before regenerating.
+2. Build Bayou1815Editor for Mac Development. Run UnrealEditor-Cmd with the absolute .uproject path, -unattended -nullrhi -run=pythonscript and -script= followed by the absolute path to the relevant script. Keep BAYOU_FBX set. Run Tools/import_models.py, create_level.py, create_battle.py, sound.py and create_ports.py in order. For reimports set BAYOU_REFRESH to a comma-separated list of mesh names. The map scripts replace generated actors prefixed B1815_ and generated materials. Each level has its own C++ walking surface. Keep these in sync with the Blender profiles.
+3. Run UnrealEditor-Cmd with the same project, -game -windowed -ResX=1600 -ResY=900 -RenderOffscreen -unattended -NoSound and one flag at a time from -BayouAudit, -PortsAudit and -ChalmetteAudit. These development checks save screenshots in Saved, write BAYOU_CHECK lines to the log and exit. The checks exercise controls and scene transitions. Review sound separately in game.

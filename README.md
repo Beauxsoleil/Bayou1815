@@ -6,7 +6,9 @@ A playable historical exploration prototype, version 0.3.0. You play Étienne Be
 
 Start on the bayou and drag the view around Étienne to see the hand grips and the carved pirogue. Press F and climb above the cypress canopy for a close view of the heron’s flight feathers. At Lake Borgne, use the flagship camera to inspect the rigging and deck fittings. This pass also adds clothing, equipment and surface detail across the settlements and battlefield.
 
-The [Unreal source](Unreal/README.md) accompanies a separate playable Barataria scene. Its generated level, imported models and editable Blender files travel in the local project archives.
+## Unreal Engine 5.9 · v0.4.0
+
+The [Unreal project guide](Unreal/README.md) covers the four native levels. Press 6 to carry a dispatch from Grande Terre to New Orleans, or 2 for the Battle of New Orleans. Press 3 or 4 for aerial views and 1 for Barataria. The repository contains the native source and generators. The local Unreal archive holds the four maps, imported meshes, sounds and seven editable Blender files. Browser v0.3.0 remains independently playable.
 
 ## Lake Borgne
 

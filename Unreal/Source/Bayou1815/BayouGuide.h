@@ -13,6 +13,12 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     FString Instructions() const;
+    UPROPERTY() TObjectPtr<class AChalmette> Battle;
+    void Travel(int Route);
+    int Port=0;
+    bool ReadNotes=false;
+    double Objective() const;
+    void TestPorts(APlayerController* PC);
 private:
     UPROPERTY() TObjectPtr<class UCameraComponent> Camera;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Pieces;
@@ -25,10 +31,16 @@ private:
     bool FirstPerson=false, HiddenUI=false;
     int32 Check=0;
     FVector Landing() const;
+    double Surface(FVector P) const;
+    bool Blocked(FVector P) const;
+    void TestJourney(APlayerController* PC);
     void Switch(Mode Next,FVector Where);
     void Pose(float Dt);
     void Control(FKey Key);
     TArray<FVector> Trunks;
+    TArray<FBox> Buildings,Boats;
+    bool Wharf(FVector P,double Extra=0) const;
+    double Coast(FVector P) const;
 };
 UCLASS()
 class ABayouMode : public AGameModeBase {
