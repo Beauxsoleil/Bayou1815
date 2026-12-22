@@ -1,7 +1,0 @@
-node_modules/
-.DS_Store
-*.blend[0-9]*
-qa.js
-qa.html
-index.html
-__pycache__/
