@@ -14,6 +14,8 @@ public:
     virtual void Tick(float Dt) override;
     FString Instructions() const;
     UPROPERTY() TObjectPtr<class AChalmette> Battle;
+    UPROPERTY() TObjectPtr<class ALakeBorgne> Lake;
+    void TestLake(APlayerController* PC);
     void Travel(int Route);
     int Port=0;
     bool ReadNotes=false;

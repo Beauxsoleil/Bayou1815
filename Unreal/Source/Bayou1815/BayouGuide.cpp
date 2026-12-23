@@ -1,5 +1,6 @@
 #include "BayouGuide.h"
 #include "Chalmette.h"
+#include "LakeBorgne.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -76,7 +77,7 @@ void ABayouGuide::BeginPlay() {
     for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It) {
         if(It->GetStaticMeshComponent()->GetStaticMesh()==nullptr) continue;
         auto* Mesh=It->GetStaticMeshComponent();
-        if(Mesh->GetMaterial(0) && Mesh->GetMaterial(0)->GetName()==TEXT("M_Ripples")) Water=Mesh->CreateDynamicMaterialInstance(0);
+        if(Mesh->GetMaterial(0) && (Mesh->GetMaterial(0)->GetName()==TEXT("M_Ripples") || Mesh->GetMaterial(0)->GetName()==TEXT("M_Lake"))) Water=Mesh->CreateDynamicMaterialInstance(0);
         const auto N=Mesh->GetStaticMesh()->GetName();
         if(N==TEXT("Cypress") || N==TEXT("LiveOak")) Trunks.Add(It->GetActorLocation());
         if(Port) {
@@ -95,6 +96,10 @@ void ABayouGuide::BeginPlay() {
         Boat=FVector(-1060,351,0); BoatAngle=0;
         int Entry=UGameplayStatics::GetIntOption(GetWorld()->GetAuthGameMode()->OptionsString,TEXT("View"),2);
         Travel(FMath::Clamp(Entry,2,4));
+    }
+    if(GetWorld()->GetMapName().EndsWith(TEXT("LakeBorgne"))) {
+        Lake=GetWorld()->SpawnActor<ALakeBorgne>();
+        Travel(7);
     }
     if(Port) Travel(Port);
     Pose(0);
@@ -123,6 +128,7 @@ double ABayouGuide::Objective() const {
     return FVector::Dist2D(GetActorLocation(),FVector(0,Port==5?-6930:-970,0))*.01;
 }
 double ABayouGuide::Surface(FVector P) const {
+    if(Lake) return Lake->Deck(P);
     if(Port) {
         if(!Wharf(P)) return Coast(P);
         return FMath::Max(Coast(P),(Port==5?155.:175.)-FMath::Clamp((P.Y+560.)*.055,0.,41.));
@@ -130,10 +136,19 @@ double ABayouGuide::Surface(FVector P) const {
     return Battle?AChalmette::Terrain(P):FloorAt(P);
 }
 bool ABayouGuide::Blocked(FVector P) const {
+    if(Lake) return Lake->Obstacle(P);
     if(Port) return Buildings.ContainsByPredicate([&](const FBox& B){return B.IsInsideXY(P);});
     return Battle?AChalmette::Obstacle(P):Cabin(P);
 }
 void ABayouGuide::Travel(int Route) {
+    if(Route==7) {
+        if(!Lake) {UGameplayStatics::OpenLevel(this,TEXT("/Game/Bayou/LakeBorgne"));return;}
+        Zoom=1;FirstPerson=false;Lake->View=0;
+        Boat=FVector(2260,-450,0);BoatAngle=0;
+        Course=26;
+        Switch(Mode::Flight,FVector(352,-1460,811));Tilt=-13;
+        return;
+    }
     if(Route==5 || Route==6) {
         if(Route!=Port) {
             UGameplayStatics::OpenLevel(this,Route==5?TEXT("/Game/Bayou/NewOrleans"):TEXT("/Game/Bayou/GrandeTerre"));return;
@@ -144,7 +159,7 @@ void ABayouGuide::Travel(int Route) {
         Switch(Mode::Walking,Spot);Tilt=-4;
         return;
     }
-    if(Route==1 && (Battle||Port)) {
+    if(Route==1 && (Battle||Port||Lake)) {
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Bayou/Barataria"));
         return;
     }
@@ -181,6 +196,25 @@ void ABayouGuide::Control(FKey K) {
     if(K==EKeys::Four) Travel(4);
     if(K==EKeys::Five) Travel(5);
     if(K==EKeys::Six) Travel(6);
+    if(K==EKeys::Seven) Travel(7);
+    if(Lake) {
+        if(K==EKeys::P) {
+            if(Lake->Minute>=130) Lake->Minute=0;
+            Lake->Paused=!Lake->Paused;
+        }
+        if(K==EKeys::Left || K==EKeys::Right) Lake->Chapter(K==EKeys::Right?1:-1);
+        if(K==EKeys::T) {Lake->Minute=0; Lake->Paused=false;}
+        if(K==EKeys::J) Lake->Journal=!Lake->Journal;
+        if(K==EKeys::L) Lake->Labels=!Lake->Labels;
+        if(K==EKeys::G) Travel(2);
+        if(K==EKeys::C) {
+            const FVector Spots[]={{352,-1460,811},{5320,1580,1090},{11900,0,6750},{-1290,-6760,675}};
+            const float Heading[]={26,-151,180,31},Pitch[]={-13,-16,-33,-14};
+            int I=Lake->View=(Lake->View+1)%4;
+            Course=Heading[I]; Zoom=1;FirstPerson=I==2;
+            Switch(Mode::Flight,Spots[I]);Tilt=Pitch[I];
+        }
+    }
     if(Port && K==EKeys::J) ReadNotes=!ReadNotes;
     if(Port && K==EKeys::G && State==Mode::Walking && Objective()<5) Travel(Port==6?5:2);
     if(Battle) {
@@ -209,7 +243,7 @@ void ABayouGuide::Tick(float Dt) {
     if(!PC) return;
     Dt=FMath::Min(.06f,Dt);
     Clock+=Dt;
-    for(auto K:{EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
+    for(auto K:{EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::C,EKeys::L,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
     auto Down=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     float DX,DY;
     PC->GetInputMouseDelta(DX,DY);
@@ -228,7 +262,10 @@ void ABayouGuide::Tick(float Dt) {
     auto P=GetActorLocation();
     FRotator CourseRot(0,Course,0);
     auto Q=P+CourseRot.Vector()*(Speed*Dt);
-    if(Battle) {
+    if(Lake) {
+        Q.X=FMath::Clamp(Q.X,-8500.,22800.);
+        Q.Y=FMath::Clamp(Q.Y,-14500.,14500.);
+    } else if(Battle) {
         Q.X=FMath::Clamp(Q.X,-8900.,25300.);
         Q.Y=FMath::Clamp(Q.Y,-20600.,19300.);
     } else if(Port) {
@@ -238,10 +275,12 @@ void ABayouGuide::Tick(float Dt) {
     Q.X=FMath::Clamp(Q.X,-2200.,11200.);
     Q.Y=FMath::Clamp(Q.Y,-4000.,4000.);
     }
-    if(Fly) Q.Z=FMath::Clamp(Q.Z+Dt*640*(Down(EKeys::SpaceBar)-Down(EKeys::LeftShift)),FMath::Max(110.,Surface(Q)+110),(Battle||Port)?7200.:2650.);
+    if(Fly) Q.Z=FMath::Clamp(Q.Z+Dt*640*(Down(EKeys::SpaceBar)-Down(EKeys::LeftShift)),FMath::Max(110.,Surface(Q)+110),(Battle||Port||Lake)?7200.:2650.);
     else if(Row) {
         auto Dir=CourseRot.Vector()*164;
-        if(Port) {
+        if(Lake) {
+            if(Lake->Hull(Q) || Lake->Hull(Q+Dir) || Lake->Hull(Q-Dir)) Q=P;
+        } else if(Port) {
             for(const auto& Tip:{Q,Q+Dir,Q-Dir}) {
                 if(Coast(Tip)>-6 || Wharf(Tip,38) || Boats.ContainsByPredicate([&](const FBox& B){return B.IsInsideXY(Tip);})) {Q=P;break;}
             }
@@ -293,10 +332,12 @@ void ABayouGuide::Tick(float Dt) {
     }
 #endif
 #if !UE_BUILD_SHIPPING
+    if(FParse::Param(FCommandLine::Get(),TEXT("LakeAudit"))) TestLake(PC);
     if(FParse::Param(FCommandLine::Get(),TEXT("PortsAudit"))) TestPorts(PC);
     if(FParse::Param(FCommandLine::Get(),TEXT("ChalmetteAudit"))) TestJourney(PC);
 #endif
     Pose(Dt);
+    if(Lake) Lake->Advance(Dt,Camera->GetComponentLocation());
     if(Battle) Battle->Advance(Dt,Camera->GetComponentLocation());
 }
 void ABayouGuide::Pose(float Dt) {
@@ -369,6 +410,7 @@ void ABayouGuide::Pose(float Dt) {
 }
 FString ABayouGuide::Instructions() const {
     if(HiddenUI) return {};
+    if(Lake && State==Mode::Pirogue) return TEXT("W S   Paddle     A D   Turn     E   Board nearby gunboat     F   Heron     V   View     H   Hide");
     if(State==Mode::Flight) return TEXT("W S   Glide     A D   Turn     Space / Shift   Altitude     F   Land     B   Pirogue");
     if(State==Mode::Walking) return TEXT("W S   Walk     A D   Turn     Shift   Run     F   Heron     B   Pirogue");
     return TEXT("W S   Paddle     A D   Turn     E   Go ashore near bank     F   Heron     V   View     H   Hide");
@@ -457,6 +499,42 @@ void ABayouHUD::DrawHUD() {
     auto Rect=[&](float L,float T,float W,float H,FLinearColor C){DrawRect(C,L*Scale,T*Scale,W*Scale,H*Scale);};
     auto Label=[&](FString Text,float L,float T,float S,FLinearColor C){DrawText(Text,C,L*Scale,T*Scale,Font,S*Scale);};
     auto* B=Guide->Battle.Get();
+    if(auto* Lake=Guide->Lake.Get()) {
+        int Time=630+FMath::FloorToInt(Lake->Minute+.0001);
+        Rect(26,26,432,139,Ink);Rect(26,26,3,139,Gold);
+        Label(TEXT("LAKE BORGNE     /     14 DECEMBER 1814"),44,38,1.1,Gold);
+        Label(Lake->Phase(),44,63,1.32,Paper);
+        Label(FString::Printf(TEXT("%d:%02d %s"),Time/60,Time%60,Time<720?TEXT("AM"):TEXT("PM")),353,65,1.06,Paper);
+        Rect(44,96,392,2,FLinearColor(.21,.18,.13));
+        Rect(44,96,392*Lake->Minute/130,2,Gold);
+        for(double Mark:Lake->Marks) Rect(43+392*Mark/130,93,3,8,Gold);
+        Label(Lake->Paused?TEXT("P  Play"):TEXT("P  Pause"),44,110,1,Gold);
+        Label(TEXT("Arrows  Chapters     T  Restart     C  View"),123,110,1,Paper);
+        Label(TEXT("L  Ship IDs      J  Notes      G  Chalmette      H  Hide"),44,135,1,Paper);
+        if(Lake->Journal) {
+            Rect(26,174,519,156,Ink);
+            Label(TEXT("THE APPROACH TO NEW ORLEANS"),44,188,1.1,Gold);
+            const TCHAR* Notes[]={TEXT("Thomas ap Catesby Jones commands five US gunboats."),TEXT("British sailors row into their fire and board No. 156."),TEXT("After taking the flagship they turn its gun on the line."),TEXT("The two-minute replay compresses time and distance."),TEXT("Crew sizes, approach lanes and some times are estimates.")};
+            for(int i=0;i<5;i++) Label(Notes[i],44,215+i*21,1.03,Paper);
+        }
+        if(Lake->Labels) {
+            TArray<FVector2D> Placed;
+            for(auto& Ship:Lake->Line) {
+                FVector2D Pixel;
+                if(!GetOwningPlayerController()->ProjectWorldLocationToScreen(FVector(Ship.X*100,Ship.Y*100,1270),Pixel,true)) continue;
+                Pixel/=Scale;
+                if(Pixel.X<60 || Pixel.X>X-60 || Pixel.Y<15 || Pixel.Y>Y-76) continue;
+                if(Pixel.X<515 && Pixel.Y<180) continue;
+                if(Lake->Journal && Pixel.X<605 && Pixel.Y<345) continue;
+                if(Pixel.X>X-502 && Pixel.Y<104) continue;
+                if(Placed.ContainsByPredicate([&](FVector2D P){return FMath::Abs(P.X-Pixel.X)<122 && FMath::Abs(P.Y-Pixel.Y)<28;})) continue;
+                Placed.Add(Pixel);
+                bool Taken=Lake->Minute>=Ship.End;
+                Rect(Pixel.X-55,Pixel.Y-11,110,24,Ink);
+                Label(FString::Printf(TEXT("No. %d%s"),Ship.Number,Taken?TEXT("  taken"):TEXT("")),Pixel.X-(Taken?46:26),Pixel.Y-8,.96,Taken?Gold:Paper);
+            }
+        }
+    } else {
     int Port=Guide->Port;
     Rect(26,26,404,B?109:Port?93:67,Ink);Rect(26,26,3,B?109:Port?93:67,Gold);
     if(Port) {
@@ -506,11 +584,71 @@ void ABayouHUD::DrawHUD() {
         }
     } else Label(TEXT("6  Start the dispatch     2  Go straight to battle"),44,63,1.01,Paper);
     }
+    }
     Rect(X-443,26,417,64,Ink);
     Label(TEXT("1  Bayou     2  Line Jackson     3  Approach     4  West bank"),X-427,38,.99,Paper);
-    Label(TEXT("5  New Orleans     6  Grande Terre     H  Hide controls"),X-427,62,.99,Paper);
+    Label(TEXT("5  New Orleans     6  Grande Terre     7  Lake Borgne"),X-427,62,.99,Paper);
     float W,H;
     GetTextSize(Line,W,H,Font,Scale);
     DrawRect(Ink,.5f*(Canvas->SizeX-W)-15*Scale,(Y-55)*Scale,W+30*Scale,H+18*Scale);
     DrawText(Line,Paper,.5f*(Canvas->SizeX-W),(Y-46)*Scale,Font,Scale);
+}
+
+void ABayouGuide::TestLake(APlayerController* PC) {
+    static int Stage=0;
+    ++Check;
+    auto Hit=[&](FKey Key,EInputEvent Kind) {
+        PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),Key,Kind,FPlatformTime::Cycles64()));
+    };
+    auto Tap=[&](int Frame,FKey Key){
+        if(Check==Frame) Hit(Key,IE_Pressed);
+        if(Check==Frame+3) Hit(Key,IE_Released);
+    };
+    auto Snap=[](const TCHAR* Name) {
+        FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("Saved")/Name),false,false);
+    };
+    if(Check>330) {UE_LOG(LogTemp,Error,TEXT("BAYOU_CHECK lake timeout"));FPlatformMisc::RequestExit(false);return;}
+    if(!Lake) {
+        if(Stage==0) Tap(18,EKeys::Seven);
+        else if(Check==14) {UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK returned to bayou"));FPlatformMisc::RequestExit(false);}
+        return;
+    }
+    Stage=1;
+    Tap(5,EKeys::Right);
+    if(Check==32) Snap(TEXT("Lake.png"));
+    Tap(35,EKeys::B);
+    if(Check==48) Snap(TEXT("Alongside.png"));
+    Tap(50,EKeys::E);
+    if(Check==57) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK boarded %d height %.1f"),State==Mode::Walking,GetActorLocation().Z);
+    Tap(59,EKeys::V);
+    if(Check==74) Snap(TEXT("OnDeck.png"));
+    Tap(76,EKeys::C);
+    Tap(77,EKeys::Right);
+    Tap(81,EKeys::H);
+    if(Check==104) Snap(TEXT("FirstWave.png"));
+    Tap(107,EKeys::C);
+    Tap(109,EKeys::L);
+    Tap(111,EKeys::H);
+    if(Check==135) Snap(TEXT("Fleet.png"));
+    if(Check==136) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK lake chapter %.2f labels %d view %d"),Lake->Minute,Lake->Labels,Lake->View);
+    Tap(138,EKeys::Right);
+    Tap(139,EKeys::Seven);
+    Tap(140,EKeys::H);
+    if(Check==164) Snap(TEXT("Boarding.png"));
+    Tap(166,EKeys::P);
+    Tap(167,EKeys::V);
+    if(Check==186) Snap(TEXT("Flagship.png"));
+    if(Check==187) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK resume %.2f"),Lake->Minute);
+    Tap(188,EKeys::Right);
+    if(Check==195) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK surrender %.2f paused %d"),Lake->Minute,Lake->Paused);
+    Tap(196,EKeys::Left);
+    if(Check==204) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK lake rewind %.2f"),Lake->Minute);
+    Tap(205,EKeys::T);
+    if(Check==213) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK lake restart %.2f"),Lake->Minute);
+    if(Check==215) {
+        Lake->Minute=57;Lake->Paused=true;
+        SetActorLocation(FVector(3550,-973,378));Course=24;Tilt=-7;
+    }
+    if(Check==246) Snap(TEXT("Launches.png"));
+    Tap(250,EKeys::One);
 }
