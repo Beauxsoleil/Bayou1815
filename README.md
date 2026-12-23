@@ -6,9 +6,11 @@ A playable historical exploration prototype, version 0.3.0. You play Étienne Be
 
 Start on the bayou and drag the view around Étienne to see the hand grips and the carved pirogue. Press F and climb above the cypress canopy for a close view of the heron’s flight feathers. At Lake Borgne, use the flagship camera to inspect the rigging and deck fittings. This pass also adds clothing, equipment and surface detail across the settlements and battlefield.
 
-## Unreal Engine 5.9 · v0.6.0
+## Unreal Engine 5.9 · v0.7.0
 
-The [Unreal project guide](Unreal/README.md) covers five native levels. Press **7** for Lake Borgne and **P** to start. Use the arrows to pause at an event, **C** to cycle views and **L** for ship IDs. Press **B** then **E** to board the flagship or **Q** to visit all five gunboat decks in turn. The lake scene includes articulated rowing crews, new watch positions, weathered decks and moving gun carriages. Press 6 to carry a dispatch from Grande Terre to New Orleans, or 2 for the Battle of New Orleans. Press 3 or 4 for aerial views and 1 for Barataria. The repository contains the native source and generators. The local Unreal archive holds the five maps, 83 imported meshes, sounds and eight editable Blender files. Browser v0.3.0 remains independently playable.
+The [Mac guide](Unreal/README.md) covers the full five-map journey. In the complete project folder double-click Play.command. Press **I** for the route and **G** to start in Barataria. Walk to the gold markers at Grande Terre and New Orleans. Press **P** to start the Lake Borgne replay, **Q** to visit the decks and **G** to continue to Chalmette. At the end, **G** returns you to the bayou.
+
+The repository contains the launcher, C++ source, art tools and [inventory](Unreal/Model%20inventory.csv). The local project ZIP includes the five maps, 99 meshes including 24 heron poses, texture maps, sound effects, eight editable Blender files and the illustrated guide. The browser edition remains at v0.3.0.
 
 ## Lake Borgne in the browser
 

@@ -2,6 +2,8 @@
 #include "Chalmette.h"
 #include "LakeBorgne.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Engine/StaticMesh.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Canvas.h"
@@ -71,7 +73,7 @@ void ABayouGuide::BeginPlay() {
         Pieces.Add(Part);
     }
     Pieces[13]->AttachToComponent(Pieces[0],FAttachmentTransformRules::SnapToTargetIncludingScale);
-    for(int i=0;i<8;++i) Poses.Add(Asset(FString::Printf(TEXT("Heron%02d"),i)));
+    for(int i=0;i<24;++i) Poses.Add(Asset(FString::Printf(TEXT("Heron%02d"),i)));
     if(GetWorld()->GetMapName().EndsWith(TEXT("NewOrleans"))) Port=5;
     if(GetWorld()->GetMapName().EndsWith(TEXT("GrandeTerre"))) Port=6;
     for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It) {
@@ -102,6 +104,19 @@ void ABayouGuide::BeginPlay() {
         Travel(7);
     }
     if(Port) Travel(Port);
+#if WITH_EDITOR
+    if(!Port && !Lake && !Battle && FParse::Param(FCommandLine::Get(),TEXT("BayouAudit"))) {
+        TArray<FString> Files;
+        IFileManager::Get().FindFiles(Files,*(FPaths::ProjectContentDir()/TEXT("Bayou/Models/*.uasset")),true,false);
+        int Passed=0;
+        for(auto& File:Files) {
+            auto* Item=Asset(FPaths::GetBaseFilename(File));
+            if(Item && Item->GetNumUVChannels(0)>0 && Item->GetMaterial(0) && Item->GetMaterial(0)->GetPathName().StartsWith(TEXT("/Game/Bayou/Surfaces/"))) ++Passed;
+            else UE_LOG(LogTemp,Error,TEXT("BAYOU_MODEL failed %s"),*File);
+        }
+        UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK surface audit %d of %d"),Passed,Files.Num());
+    }
+#endif
     Pose(0);
 }
 void ABayouGuide::Switch(Mode Next,FVector Where) {
@@ -190,6 +205,11 @@ FVector ABayouGuide::Landing() const {
     return Here;
 }
 void ABayouGuide::Control(FKey K) {
+    if(K==EKeys::Escape && GetWorld()->WorldType==EWorldType::Game) {
+        UKismetSystemLibrary::QuitGame(this,Cast<APlayerController>(GetController()),EQuitPreference::Quit,false);return;
+    }
+    if(K==EKeys::I) { RouteCard=!RouteCard; HiddenUI=false;return; }
+    if(!Battle && !Port && !Lake && K==EKeys::G) Travel(6);
     if(K==EKeys::One) Travel(1);
     if(K==EKeys::Two) Travel(2);
     if(K==EKeys::Three) Travel(3);
@@ -221,8 +241,9 @@ void ABayouGuide::Control(FKey K) {
         }
     }
     if(Port && K==EKeys::J) ReadNotes=!ReadNotes;
-    if(Port && K==EKeys::G && State==Mode::Walking && Objective()<5) Travel(Port==6?5:2);
+    if(Port && K==EKeys::G && State==Mode::Walking && Objective()<5) Travel(Port==6?5:7);
     if(Battle) {
+        if(K==EKeys::G && Battle->Elapsed>=120) Travel(1);
         if(K==EKeys::P) {
             if(Battle->Elapsed>=120) Battle->Seek(0);
             Battle->Paused=!Battle->Paused;
@@ -248,7 +269,7 @@ void ABayouGuide::Tick(float Dt) {
     if(!PC) return;
     Dt=FMath::Min(.06f,Dt);
     Clock+=Dt;
-    for(auto K:{EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Q,EKeys::C,EKeys::L,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
+    for(auto K:{EKeys::I,EKeys::Escape,EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Q,EKeys::C,EKeys::L,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
     auto Down=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     float DX,DY;
     PC->GetInputMouseDelta(DX,DY);
@@ -260,6 +281,8 @@ void ABayouGuide::Tick(float Dt) {
     if(Down(EKeys::R)) { Look=0;Tilt=-10;Zoom=1; }
     bool Fly=State==Mode::Flight, Row=State==Mode::Pirogue;
     const float Turn=Down(EKeys::D)-Down(EKeys::A);
+    BankAngle=FMath::FInterpTo(BankAngle,Fly?Turn*23.f:0.f,Dt,4.8f);
+    ClimbAngle=FMath::FInterpTo(ClimbAngle,Fly?12.f*(Down(EKeys::SpaceBar)-Down(EKeys::LeftShift)):0.f,Dt,3.7f);
     Course=FMath::UnwindDegrees(Course+Turn*Dt*(Fly?78:Row?54:119));
     float Target=(Down(EKeys::W)-Down(EKeys::S))*(Fly?1620:Row?460:Down(EKeys::LeftShift)?540:246);
     Speed=FMath::FInterpTo(Speed,Target,Dt,Row?1.4f:5.f);
@@ -356,8 +379,8 @@ void ABayouGuide::Pose(float Dt) {
     for(int i=1;i<13;++i) Pieces[i]->SetVisibility(i==12?Fly&&!FirstPerson:!Fly&&(i==1?Row:!FirstPerson));
     auto Put=[&](int i,FVector P,FQuat R){Pieces[i]->SetRelativeLocationAndRotation(P,R*Facing);};
     if(Fly) {
-        Pieces[12]->SetStaticMesh(Poses[FMath::FloorToInt(Cycle*8/(2*PI))%8]);
-        Put(12,FVector(0,0,4*S),FRotator(2*C,0,0).Quaternion());
+        Pieces[12]->SetStaticMesh(Poses[FMath::FloorToInt(Cycle*Poses.Num()/(2*PI))%Poses.Num()]);
+        Put(12,FVector(0,0,4*S),FRotator(2*C+ClimbAngle,0,BankAngle).Quaternion());
     } else {
         const double Swing=Row?S:S*FMath::Min(1.f,FMath::Abs(Speed)/180);
         const FVector Hip(Row?-22:0,0,Row?30+Bob:89+3*Swing*Swing);
@@ -443,10 +466,27 @@ void ABayouGuide::TestPorts(APlayerController* PC) {
     auto Snap=[](const TCHAR* Name) {
         FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("Saved")/Name),false,false);
     };
+    static int Chapter=0;
     if(Battle) {
-        if(Check==18) {UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK dispatch delivered"));FPlatformMisc::RequestExit(false);}
+        if(Check==18) {
+            UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK dispatch delivered"));
+            Battle->Seek(119.97f);Battle->Paused=false;
+        }
+        if(Check==38) Snap(TEXT("Epilogue.png"));
+        if(Check==43 && Battle->Elapsed>=120) {Chapter=2;Hit(EKeys::G,IE_Pressed);}
+    } else if(Lake) {
+        if(Check==10) Hit(EKeys::P,IE_Pressed);
+        if(Check==14) Hit(EKeys::P,IE_Released);
+        if(Check==28) {
+            UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK December replay %.2f"),Lake->Minute);
+            Lake->Minute=129.98;
+        }
+        if(Check==42 && Lake->Minute>=130) Hit(EKeys::G,IE_Pressed);
     } else if(!Port) {
-        if(Check==19) Hit(EKeys::Six,IE_Pressed);
+        if(Chapter==2 && Check==24) {UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK route complete"));FPlatformMisc::RequestExit(false);}
+        if(Chapter==0 && Check==19) Hit(EKeys::I,IE_Pressed);
+        if(Chapter==0 && Check==26) Snap(TEXT("Route.png"));
+        if(Chapter==0 && Check==31) {Chapter=1;Hit(EKeys::G,IE_Pressed);}
     } else {
         if(Check==2) HiddenUI=true;
         if(Check==39) Snap(Port==6?TEXT("LandingParty.png"):TEXT("Square.png"));
@@ -466,7 +506,7 @@ void ABayouGuide::TestPorts(APlayerController* PC) {
             Hit(EKeys::W,IE_Released); Hit(EKeys::LeftShift,IE_Released); Hit(EKeys::G,IE_Pressed);
         }
     }
-    if(Check>1120) {UE_LOG(LogTemp,Error,TEXT("BAYOU_CHECK port timeout at %.1f"),Objective());FPlatformMisc::RequestExit(false);}
+    if(Check>1900) {UE_LOG(LogTemp,Error,TEXT("BAYOU_CHECK port timeout at %.1f"),Objective());FPlatformMisc::RequestExit(false);}
 }
 
 void ABayouGuide::TestJourney(APlayerController* PC) {
@@ -561,7 +601,7 @@ void ABayouHUD::DrawHUD() {
         bool City=Port==5;
         Label(City?TEXT("NEW ORLEANS     /     PLACE D'ARMES"):TEXT("GRANDE TERRE     /     3 SEPTEMBER 1814"),44,37,1.12,Gold);
         double D=Guide->Objective();
-        FString Prompt=D<5 ? (City?TEXT("G   Continue to Line Jackson"):TEXT("G   Carry the dispatch to New Orleans")) :
+        FString Prompt=D<5 ? (City?TEXT("G   Continue to Lake Borgne"):TEXT("G   Carry the dispatch to New Orleans")) :
             FString::Printf(TEXT("%s     %.0f m"),City?TEXT("Approach the cathedral"):TEXT("Find the landing party"),D);
         Label(Prompt,44,63,1.12,Paper);Label(TEXT("J   Field notes       G   Continue on foot near the marker"),44,89,.94,Paper);
         FVector2D Pixel;
@@ -575,15 +615,15 @@ void ABayouHUD::DrawHUD() {
         if(D<5 && !Guide->ReadNotes) {
             Rect(26,130,535,97,Ink);
             Label(City?TEXT("WORD REACHES THE CITY"):TEXT("A PROPOSAL FOR LAFITTE"),44,144,1.09,Gold);
-            Label(City?TEXT("Four months pass. British forces advance toward New Orleans."):
+            Label(City?TEXT("In December, British launches approach the gunboats."):
                 TEXT("British officers offer money, land and a commission for help."),44,171,1.01,Paper);
-            Label(City?TEXT("The next scene takes you to 8 January at Chalmette."):
+            Label(City?TEXT("Follow the approach across Lake Borgne."):
                 TEXT("Lafitte stalls for time. Carry word to the city in this fictional errand."),44,193,1.01,Paper);
         }
         if(Guide->ReadNotes) {
             Rect(26,130,526,141,Ink);
             Label(City?TEXT("THE PARADE GROUND"):TEXT("THE BRITISH OFFER"),44,145,1.09,Gold);
-            const TCHAR* Town[]={TEXT("The cathedral, Cabildo and Presbytere face the river across"),TEXT("the Place d'Armes. The central tower and the taller roofs of"),TEXT("today's square came later. Walk to the cathedral to jump"),TEXT("ahead to the fighting below the city on 8 January 1815.")};
+            const TCHAR* Town[]={TEXT("The cathedral, Cabildo and Presbytere face the river across"),TEXT("the Place d'Armes. The central tower and the taller roofs of"),TEXT("today's square came later. Walk to the cathedral to see"),TEXT("the next chapter on Lake Borgne, 14 December 1814.")};
             const TCHAR* Camp[]={TEXT("British officers sought Jean Lafitte's help. He delayed and"),TEXT("alerted Louisiana officials. Baratarians smuggled goods and"),TEXT("trafficked enslaved people. This camp and the mission to"),TEXT("carry word to New Orleans are fictional reconstructions.")};
             for(int i=0;i<4;i++) Label(City?Town[i]:Camp[i],44,172+i*21,1.04,Paper);
         }
@@ -602,12 +642,38 @@ void ABayouHUD::DrawHUD() {
             TEXT("The British gained ground on the west bank, but their main"),TEXT("assault failed across the river. This two-minute reconstruction"),TEXT("compresses distances, numbers and the timing of the attacks.")};
             for(int i=0;i<6;i++) Label(Notes[i],44,187+20*i,1.02,Paper);
         }
-    } else Label(TEXT("6  Start the dispatch     2  Go straight to battle"),44,63,1.01,Paper);
+    } else Label(TEXT("G   Begin the dispatch       I   Route and keys"),44,63,1.01,Paper);
     }
     }
     Rect(X-443,26,417,64,Ink);
     Label(TEXT("1  Bayou     2  Line Jackson     3  Approach     4  West bank"),X-427,38,.99,Paper);
     Label(TEXT("5  New Orleans     6  Grande Terre     7  Lake Borgne"),X-427,62,.99,Paper);
+    Rect(X-443,90,417,26,Ink);
+    Label(TEXT("I  Route and keys      V  View      H  Hide      Esc  Exit"),X-427,93,.97,Gold);
+    if(B && B->Elapsed>=120 && !B->Journal) {
+        Rect(26,145,500,121,Ink);
+        Label(TEXT("END OF THE JOURNEY     /     8 JANUARY"),44,158,1.1,Gold);
+        Label(TEXT("The British took the west bank, but the main attack"),44,184,1.04,Paper);
+        Label(TEXT("failed. New Orleans remained in American hands."),44,205,1.04,Paper);
+        Label(TEXT("G   Return to Barataria      T   Replay the battle"),44,234,1,Gold);
+    }
+    if(Guide->RouteCard) {
+        float L=.5f*X-310,Top=.5f*Y-157;
+        Rect(L,Top,620,314,FLinearColor(.009,.017,.015,.96));
+        Rect(L,Top,4,314,Gold);
+        Label(TEXT("BAYOU 1815     /     THE JOURNEY"),L+24,Top+17,1.35,Gold);
+        const TCHAR* Steps[]={
+            TEXT("1    Barataria       Paddle, walk or fly. Press G for the dispatch."),
+            TEXT("6    Grande Terre       Walk straight to the marker. Press G."),
+            TEXT("5    New Orleans       Cross the square to the cathedral. Press G."),
+            TEXT("7    Lake Borgne       P starts the replay. Q visits decks. G moves on."),
+            TEXT("2    Chalmette       Watch both banks with 3 and 4. G returns at the end.")};
+        for(int j=0;j<5;j++) Label(Steps[j],L+24,Top+58+29*j,1.01,Paper);
+        Rect(L+24,Top+207,563,1,Gold);
+        Label(TEXT("W S  Move    A D  Turn    Mouse  Look    E  Land or board    B  Boat"),L+24,Top+222,1,Paper);
+        Label(TEXT("F  Heron    Space / Shift  Height    P  Pause battle    J  Notes"),L+24,Top+247,1,Paper);
+        Label(TEXT("I  Close this guide      R  Recenter view      Esc  Exit game"),L+24,Top+277,1,Gold);
+    }
     float W,H;
     GetTextSize(Line,W,H,Font,Scale);
     DrawRect(Ink,.5f*(Canvas->SizeX-W)-15*Scale,(Y-55)*Scale,W+30*Scale,H+18*Scale);

@@ -18,7 +18,7 @@ public:
     void TestLake(APlayerController* PC);
     void Travel(int Route);
     int Port=0;
-    bool ReadNotes=false;
+    bool ReadNotes=false, RouteCard=false;
     double Objective() const;
     void TestPorts(APlayerController* PC);
 private:
@@ -29,6 +29,7 @@ private:
     enum class Mode { Pirogue, Walking, Flight };
     Mode State=Mode::Pirogue;
     FVector Boat=FVector::ZeroVector;
+    float BankAngle=0,ClimbAngle=0;
     float Course=0, BoatAngle=0, Speed=0, Clock=0, Cycle=0, Look=0, Tilt=-10, Zoom=1;
     bool FirstPerson=false, HiddenUI=false;
     int32 Check=0;

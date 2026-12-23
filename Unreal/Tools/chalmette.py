@@ -135,6 +135,17 @@ pole('090808',axis(1.714),axis(1.717),.093,n=32)
 for j in range(3):
     for k in range(3-j):
         for m in range(3-j):oval('282522',-1.62+k*.198+j*.098,-1.34+m*.198+j*.098,.102+j*.154,.098,.098,.098,10)
+for side in [-1,1]:
+    for j in range(11):
+        a=j*tau/11
+        pole('4e4635',(.04+.643*cos(a),side*.892,.725+.643*sin(a)),(.04+.643*cos(a),side*.919,.725+.643*sin(a)),.021,n=6)
+    for i in range(3):
+        pole('4e493e',(.04,side*(1.0+i*.021),.725),(.04,side*(1.021+i*.021),.725),.08-i*.011,n=14)
+    for i in range(30):
+        def strand(j):
+            t=j/30
+            return(-1.92+t*1.45,side*(.354+.039*cos(t*31)),.35+.439*t-.22*sin(pi*t)+.039*sin(t*31))
+        pole('998253',strand(i),strand(i+1),.017,n=5)
 mesh('Battery')
 # Woven earth-filled baskets and revetment timbers.
 for j in range(15):
@@ -146,6 +157,9 @@ for j in range(22):
         return (d*cos(a),d*sin(a),.024+j*.041+.007*sin(a*3+j))
     line(random.choice(['866844','715133','95704b']),[wicker(t) for t in range(31)],.024,4)
 lathe('513b23',[(0,0,0,.32,.32),(0,0,.861,.371,.371),(0,0,.944,.16,.14)],12,.06)
+for i in range(19):
+    a=i*2.412;d=.267*(.5+.37*sin(4*i))
+    oval('574026',cos(a)*d,sin(a)*d,.932+.012*cos(i),.052,.048,.038,5)
 mesh('Gabion')
 # Canvas A-frame behind the works.
 for a in [-1,1]:
@@ -157,6 +171,10 @@ for a in [-1,1]:
     pole('735332',(a*1.56,0,0),(a*1.56,0,2.47),.047)
     patch('a89471',(-1.62,0,2.37),(-1.62,a*1.32,0),(-1.62,0,0))
     patch('ab9773',(1.62,0,2.37),(1.62,a*1.32,0),(1.62,a*.49,.19))
+for x in [-1.62,1.62]:
+    for y in [-1.35,1.35]:
+        pole('63462e',(x,y,-.11),(x+.065,y,.202),.035,n=5)
+        line('9d7956',[(x,y,.121),(x,.88*y,.516),(x,.78*y,.739)],.012)
 mesh('CanvasTent')
 # Spreading evergreen crowns by the plantation yards.
 pole('45362a',(0,0,-.36),(.23,.03,2.96),.91,.57,13)
@@ -196,6 +214,14 @@ for i in range(12):
             for k in range(6):
                 p=q+V((r(-.15,.15),r(-.14,.14),.09))
                 patch('665f46',p,p+V((.07,.034,0)),p+V((.08,.013,-r(.61,2.37))))
+    # Irregular drapes anchored to the primary limbs.
+    for k in range(9):
+        a0=mid.lerp(end,.412+k*.034)
+        for j in range(4):
+            v=V((.033*sin(4*k+j),.115*cos(3*k+j),0))
+            p=a0+v;q=p+V((.073,.124,-.58-.34*cos(j)))
+            tip=q+V((.158,.033,-.875-.746*sin(k+.22*j)))
+            patch('6a7152',p,q+V((.036,.019,0)),tip,q-V((.026,.017,0)))
 mesh('LiveOak')
 for i in range(67):
     x=r(.04,1.94);y=r(-.92,.92);h=-x*.601
@@ -286,6 +312,13 @@ for name,coat,skin,tone in [('Regular','223653','b97e56',1.),('Militia','735036'
     pole('575653',a.lerp(b,.21)+V((0,0,.026)),b,.02,.016)
     for t in [.38,.59,.82]:pole(brass,a.lerp(b,t),a.lerp(b,t+.015),.027)
     pole('aca697',b,a+(b-a)*1.225,.014,.001,4)
+    # Buckled pouch, rolled blanket ends, sling and cuffs.
+    for sign in [-1,1]:
+        line('62452c',[(-.247,.136*sign,1.424),(-.276,.136*sign,1.33),(-.279,.136*sign,1.114)],.013,5)
+        pole('664c36',(-.182,.116*sign,1.382),(-.182,.135*sign,1.382),.073,n=8)
+        pole(brass,(-.287,.114*sign,1.159),(-.282,.114*sign,1.159),.019,n=6)
+    line('664631',[a.lerp(b,.16),a.lerp(b,.46)+V((-.048,.055,-.103)),a.lerp(b,.776)],.011,5)
+    oval('554333',*a.lerp(b,.232),.055,.027,.042,7)
     mesh(name)
 for name,trouser in [('BritishLeg','b4a894'),('AmericanLeg','8e8168')]:
     lathe(trouser,[(0,0,z,w,d) for z,w,d in [(0,.105,.094),(-.14,.098,.089),(-.32,.081,.071),(-.42,.086,.075),(-.495,.067,.06)]],10,.035)
@@ -293,6 +326,9 @@ for name,trouser in [('BritishLeg','b4a894'),('AmericanLeg','8e8168')]:
     lathe('3a2d22',[(0,0,z,w,d) for z,w,d in [(-.455,.078,.071),(-.55,.08,.068),(-.76,.06,.055),(-.845,.068,.062)]],10,.024)
     oval('32281f',.051,0,-.834,.132,.066,.055)
     oval('221e1a',.051,0,-.875,.136,.069,.018)
+    for t in [-.502,-.529,-.739]:
+        pole('443226',(0,0,t),(0,0,t-.015),.083 if t>-.56 else .065,n=12)
+    for j in range(5):pole('8a734c',(.078,.012,-.55-j*.035),(.084,.012,-.55-j*.035),.008,n=5)
     mesh(name)
 bpy.context.preferences.filepaths.save_version=0
 show_asset('Battery')

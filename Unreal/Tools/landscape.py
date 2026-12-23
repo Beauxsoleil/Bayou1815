@@ -81,6 +81,24 @@ for j in range(8):
     x=r(-3.8,-1.36);y=r(3.55,4.4)
     beam(timber(),(x,y,1.6),(x,y,1.94),.26,14)
     for h in [1.64,1.89]:beam('312a24',(x,y,h),(x,y,h+.032),.267,14)
+# Bracing, pegged gallery joints, exposed rafter tails and chimney mortar.
+for side in [-1,1]:
+    for y in [-3,0,3]:
+        beam('62412b',(4*side,y,1.59),(2.81*side,y,-.11),.085,6)
+        beam('4a3729',(4*side,y,-.34),(4*side,y+1.46,1.53),.092,6)
+    for x in [-4,-2,0,2,4]:
+        if abs(x+.61*side)<4.34:beam('765038',(x,4.48,3.87),(x+.61*side,4.48,4.57),.071,4)
+        beam('38261d',(x,4.58,4.418),(x,4.59,4.464),.017,6)
+for j in range(17):
+    x=-4.02+j*.5
+    beam('5e4530',(x,3.2,4.74),(x,4.8,4.156),.061,5)
+for j in range(21):
+    plank('9b8265',2.72,-.9,4.46+j*.123,.715,.766,.009)
+    plank('9b8265',2.59+.27*(j%2),-.51,4.4+j*.123,.014,.012,.12)
+for j in range(65):
+    for side in [-1,1]:
+        y=4.83+j*.145
+        beam('4c3727',(.773*side,y,1.58-min(.72,j*.022)),(.773*side,y,1.596-min(.72,j*.022)),.012,6)
 mesh('FishingCamp')
 # Ground cover clumps, made of curved two-sided blades.
 for i in range(164):
@@ -93,6 +111,13 @@ for i in range(164):
         b1=point((p+d*cos(a),q+d*sin(a),h*f-.049),c,.39+.88*f)
         if prev:fs.append((*prev,b1,a1))
         prev=(a1,b1)
+# Several seasons of reeds mixed into the living clump.
+for i in range(5):
+    x=.34*sin(2.38*i);y=.34*cos(2.38*i);z=.72+.24*cos(i*9.)
+    p=V((x,y,0));q=V((x+.081*sin(i),y+.111,z));w=(q-p).normalized()
+    beam('737038',p,q,.009,5)
+    beam('5e4026',q,q+w*.149,.023,6)
+    beam('af9054',q+w*.149,q+w*.206,.004,4)
 mesh('Sedges')
 for i in range(18):
     a=i*2.399;dist=r(.44,.91);u=V((cos(a),sin(a),0));v=V((-sin(a),cos(a),0))
@@ -112,6 +137,9 @@ for i in range(41):
     for j in range(13):
         def edge(k):return(x+radius*cos(a+.45*k),y+radius*sin(a+.45*k),h+.004*sin(k*3))
         patch(c,(x,y,h-.009),edge(j),edge(j+1))
+    for j in range(5):
+        v=V(edge(1+2*j))
+        beam('707d35',(x,y,h-.005),v,.0016,3)
 mesh('LilyBed')
 # Weathered fishing tackle on the gallery. Coordinates relative to the cabin.
 def rope(path,rad=.013,colour='a2865c'):
@@ -179,4 +207,13 @@ for x in [.79,.92]:
     beam('605642',(x,-.218,.19),(x,.218,.19),.078,16)
     for y in [-.145,.145]:beam('352517',(x,y-.012,.19),(x,y+.012,.19),.082,16)
     rope([(x+(.008+.00096*k)*sin(.24*k),-.221,.19+(.008+.00096*k)*cos(.24*k)) for k in range(69)],.004,'867759')
+for j in range(89):
+    def loop(t):
+        rad=.054+t*.0009
+        return (1.306+cos(t*.39)*rad,sin(t*.39)*rad,.136)
+    beam('a78a57',loop(j),loop(j+1),.008,6)
+for x in [-1.14,-.68,.637,1.122]:
+    for s in [-1,1]:
+        beam('57391f',(x,.04*s,.125),(x,.246*s,.17),.023,6)
+        beam('57391f',(x,.246*s,.17),(x,.292*s,.322),.022,6)
 mesh('Thwart')

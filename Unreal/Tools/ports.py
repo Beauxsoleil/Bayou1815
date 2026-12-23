@@ -37,6 +37,10 @@ def opening(x,y,z,w,h,door=False):
     for a in [-1,1]:band(limestone,x+a*(w*.5+.062),y+.063,z+h*.5,.126,h+.18,.14)
     for a in [0,1]:band(cream,x,y+.062,z+h*a,w+.34,.126,.19)
     if door:
+        for sign in (-1,1):
+            oval('aa864d',x+sign*.103,y+.14,z+h*.43,.032,.042,.034)
+            for height in [.17,.83]:
+                band('342a24',x+sign*w*.42,y+.126,z+h*height,w*.155,.068,.038)
         for i in [-1,1]:
             for j in [0,1,2]:
                 band('39281e',x+i*w*.242,y+.057,z+h*(j+.5)/3,w*.371,h*.263,.04)
@@ -98,6 +102,23 @@ for s in [-1,1]:
     pole(iron,(x-.38,-1.47,22.08),(x+.38,-1.47,22.08),.052)
     for k in range(6):
         plank(limestone,10.55*s,-5-k*3.15,5.3,.41,.78,10.6)
+# Fluted fanlights, corbel shadows, entrance steps and louvered tower openings.
+for cx in [-5.1,0,5.1]:
+    for k in range(9):
+        a=k*pi/8
+        pole('b4976d',(cx,.322,4.63),(cx+cos(a)*1.34,.322,4.63+1.34*sin(a)),.025,n=6)
+    for j in range(3):plank('a39379',cx,.53+j*.25,.055-j*.022,3.65,.31,.16-j*.03)
+    for h in [7.51,9.78]:
+        for k in [-1,1]:band('5e5140',cx+k*.77,.319,h,.08,.18,.068)
+for x in [-9.33,9.33]:
+    for j in range(12):
+        plank('6a5844',x,.536,13.78+j*.202,1.03,.15,.087,-.41)
+    for j in range(6):
+        a=j*tau/6
+        line('655f56',[(x+cos(a)*w,-1.47+sin(a)*w,z) for w,z in [(2.7,17.84),(2.2,18.18),(1.88,18.63),(1.75,19.29),(1.41,19.97),(.74,20.48),(.46,20.71)]],.034)
+    for z in [1.8,3.63,8.14,10.4]:
+        for sign in [-1,1]:band('b19d7b',x+sign*1.99,1.01,z,.44,.374,.11)
+for j in range(52):band('c4af8c',-10.2+j*.4,.383,11.72,.172,.28,.34)
 mesh('Cathedral')
 plank('ba9a6e',0,-6.73,4.36,27.6,12,8.72)
 for i in range(9):
@@ -113,6 +134,12 @@ for i in range(10):
 for z in [3.98,8.23]:cap(0,.34,z,27.8)
 pediment(0,.48,8.88,4.64,2.2)
 oval('997341',0,.61,9.61,.67,.22,.52)
+for j in range(9):
+    x=-12.25+j*3.06
+    for k in range(4):
+        z=.214+k*.13
+        band('ae9774',x,.37,z,2.95,.124,.31)
+for j in range(70):band('a48d70',-13.49+j*.391,.202,8.09,.174,.24,.296)
 mesh('CivicHall')
 for k,(wall,shutter,roof) in enumerate([('bb8458','3e4938','695041'),('c2b29b','38484a','774937'),('aa6853','533a27','49403a'),('d1ad71','3a5139','8d5940')]):
     h=7.23 if k!=2 else 3.84
@@ -136,6 +163,16 @@ for k,(wall,shutter,roof) in enumerate([('bb8458','3e4938','695041'),('c2b29b','
     for z in [.13,h-.16]:band(limestone,0,.09,z,10.89,.194)
     plank('824c38',3.17,-5.27,h+1.64,.79,.91,3.1)
     plank('a46e50',3.17,-5.27,h+3.21,.91,1.01,.27)
+    # End grain on projecting joists and curved braces below the gallery.
+    for j in range(16):
+        x=-5.26+j*.694
+        plank('57402e',x,1.07,3.252,.116,1.66,.179)
+    for x in [-5.21,-1.78,1.78,5.21]:
+        for sign in [-1,1]:
+            if abs(x+sign*.62)<5.4:
+                pole('785234',(x,1.48,2.52),(x+sign*.62,1.48,3.34),.061,n=5)
+        for z in [.222,3.13]:plank('422c20',x,1.48,z,.31,.31,.176)
+    for i in range(3):band(limestone,0,.41+i*.19,.148-i*.053,1.87,.196-i*.04,.4)
     mesh('Shop'+str(k))
 # Covered market, open barrels, cargo stacks, wooden pier and small beached boats.
 for x in [-1.89,1.89]:
@@ -153,6 +190,17 @@ for i in range(5):
     plank(timber(),x,.38,.92,.63,.798,.14)
     for j in range(20):
         oval(['b17d2d','9a522b','7c8031','9a6227','884927'][i],x+r(-.24,.24),.38+r(-.32,.32),r(1.,1.14),.073,.079,.078,6)
+for i in range(5):
+    x=-1.43+i*.717
+    for y in [-.025,.782]:
+        for z in [.946,1.029]:plank('84502f',x,y,z,.648,.027,.066)
+        for u in [-.272,.272]:pole(iron,(x+u,y-.026,1.015),(x+u,y+.026,1.015),.008,n=5)
+for side in [-1,1]:
+    for j in range(8):
+        x=side*(1.1+j*.092)
+        pole('a7895a',(x,.89,2.56),(x,.89,2.11+.046*sin(j)),.008)
+        for k in range(4):
+            oval('a38445',x+.018*cos(k*3),.894,2.13+.046*sin(j)+k*.046,.033,.037,.05,6)
 mesh('Market')
 for i in range(4):
     x=i%2*.81;y=i//2*.83
@@ -174,8 +222,24 @@ for i in range(82):
         for s in [-1,1]:
             pole('503a29',(1.23*s,y,-4),(1.23*s,y,.25),.121,n=9)
             for j in range(3):pole('a48a5c',(1.23*s,y,.065+j*.045),(1.23*s,y,.102+j*.045),.134,n=9)
+for j in range(82):
+    y=-5.61+j*.201
+    h=.056-max(0,min(.41,(y+5.6)*.055))
+    for x in [-1.076,1.076]:pole('3d3228',(x,y,h),(x,y,h+.008),.015,n=6)
+for side in [-1,1]:
+    for j in range(8):
+        y=-5.61+j*1.809
+        pole('67422b',(side*1.22,y,-1.23),(side*1.22,y+1.81,-.45),.08,n=6)
 mesh('Wharf')
-# Boatmen and townspeople with period clothing silhouettes.
+# Reuse the guide's licensed head topology with locally sculpted proportions.
+with bpy.data.libraries.load(str(assets/'Etienne.blend')) as (lib,data):data.objects=['Head']
+source_head=data.objects[0];bpy.context.collection.objects.link(source_head)
+hm=source_head.data
+assert len(hm.vertices)==7585
+headverts=[tuple(v.co) for v in hm.vertices[:5451]]
+headcol=[tuple(a.color[:3]) for a in hm.color_attributes.active_color.data[:5451]]
+headpolys=[tuple(p.vertices) for p in hm.polygons if max(p.vertices)<len(headverts)]
+bpy.data.objects.remove(source_head,do_unlink=True)
 for k in range(4):
     coat=['514733','854b31','314549','75503f'][k];skin=['965b3b','bd805b','79482d','ad7652'][k]
     if k%2:
@@ -187,17 +251,50 @@ for k in range(4):
             oval(iron,.049,.114*s,.059,.13,.071,.057)
     lathe(coat,[(0,0,z,d,w) for z,d,w in [(.8,.137,.194),(1.018,.115,.157),(1.29,.149,.202),(1.36,.116,.192),(1.433,.081,.081)]],14,.027)
     lathe('8a3322',[(0,0,.948,.143,.197),(0,0,1.025,.137,.184)])
-    oval(skin,.011,0,1.56,.103,.086,.147,11)
-    oval('422a1b',-.046,0,1.611,.091,.093,.125)
-    oval(skin,.111,0,1.551,.019,.017,.026)
+    # Jaw, neck, swept hair, bonnet or felt brim and tied scarf.
+    pole(skin,(0,0,1.392),(.019,0,1.527),.072,.063,13)
+    offset=len(vs)
+    for i,((a,b,h),col) in enumerate(zip(headverts,headcol)):
+        z=1.426+h*.973
+        if h>.196:z=1.616+(h-.196)*.55
+        vs.append((b+.017,-a*[1.09,.943,.965,1.02][k],z))
+        if i<4259:
+            if k%2 and .048<h<.112 and b>.06 and col[0]<.23:col=rgb(skin,.85)
+            col=tuple(v*[.72,1.02,.43,.86][k] for v in col)
+        cs.append(col)
+    fs.extend(tuple(offset+i for i in face) for face in headpolys)
+    oval('39281f',-.038,0,1.578,.081,.083,.099,16)
+    if k%2:
+        oval('42312b',-.108,0,1.531,.062,.083,.053,12)
+        for j in range(14):
+            a=tau*j/14
+            line('ad865c',[(.114*cos(a),.147*sin(a),1.083),(.166*cos(a),.198*sin(a),.787),(.288*cos(a),.352*sin(a),.19)],.003)
+        for j in range(16):
+            a=(j-8)*.102
+            def apron(t,z,d):return (cos(t)*d+.025,sin(t)*d*1.17,z+.009*cos(15*t))
+            for z,d,zz,e in [(1.01,.145,.73,.202),(.73,.202,.376,.282),(.376,.282,.23,.312)]:
+                patch('c7bda3',apron(a,z,d),apron(a+.102,z,d),apron(a+.102,zz,e),apron(a,zz,e))
+    else:
+        for j in range(7):oval('b69a61',.154,0,1.066+.047*j,.012,.009,.011,6)
+        line('413426',[(.116,-.114,1.371),(.168,.04,1.187),(.093,.151,1.012),(.026,.194,.93)],.023)
+        plank('68442e',.01,.214,.89,.197,.082,.194)
+    lathe(cream if k%2 else '743f31',[(.019,0,1.384,.111,.134),(.017,0,1.428,.096,.109),(.017,0,1.459,.088,.097)],24,.018)
     for s in [-1,1]:
-        oval(iron,.102,.032*s,1.588,.006,.009,.005,6)
-        elbow=(.071,.241*s,1.091);hand=(.242,.11*s,1.04+.04*s)
+        elbow=(.071,.242*s,1.091);hand=(.242,.114*s,1.04+.04*s+.078*(k==1))
         pole(coat,(0,s*.172,1.339),elbow,.086,.065)
-        pole(cream,elbow,hand,.065,.048)
-        oval(skin,*hand,.066,.038,.038)
+        oval(coat,0,s*.171,1.337,.081,.079,.076)
+        oval(cream,*elbow,.066,.065,.059)
+        pole(cream,elbow,hand,.065,.043)
+        oval(skin,*hand,.053,.038,.038)
+        for d in range(4):
+            a=V(hand)+V((.024,(d-1.5)*.016,.016))
+            pole(skin,a,a+V((.052,-.008*s,-.038)),.011,.008,n=6)
     felt='b49058' if k%2 else '473828'
     lathe(felt,[(0,0,1.638,.24,.229),(0,0,1.655,.238,.223),(0,0,1.671,.113,.102),(0,0,1.763,.095,.094)],18,.015)
+    lathe('603724',[(0,0,1.67,.119,.105),(0,0,1.7,.114,.103)],26)
+    if k%2:
+        for s in [-1,1]:
+            line('b7a179',[(0,s*.115,1.644),(.037,s*.098,1.538),(.09,0,1.45),(.149,s*.03,1.331)],.008)
     mesh('Resident'+str(k))
 bpy.context.preferences.filepaths.save_version=0
 show_asset('Cathedral')

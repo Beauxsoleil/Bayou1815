@@ -96,6 +96,8 @@ void AChalmette::March() {
     const double Time=Elapsed;
     for(auto& S:Roster) {
         double X=S.X,Y=S.Y,Heading=S.Angle,Step=0;
+        double Offset=S.X*.316+S.Y*.104+S.Angle*.153;
+        bool Moving=false;
         if(S.Group>=0) {
             const auto& A=Columns[S.Group];
             bool Returns=S.Group<4;
@@ -105,17 +107,24 @@ void AChalmette::March() {
             Y+=A.Y+Alpha*A.Flank;
             double Turn=Returns?Ease((Time-70)/7):S.Group==5?Ease((Time-74)/6):0.;
             Heading+=(S.Group==5?0:180)+Turn*180-FMath::RadiansToDegrees(atan2(A.Flank,A.Travel));
-            if((Time>A.Start && Time<A.End) || (Returns && Time>72 && Time<116))
-                Step=sin(7.5*Time+S.X*.3+S.Y*.1);
+            Moving=(Time>A.Start && Time<A.End) || (Returns && Time>72 && Time<116);
+            if(Moving) Step=sin((Time>72 && Returns?9.4:7.5)*Time+Offset);
+
         }
         if(S.Group<0) Heading+=2.3*sin(Time*1.22+Y)+.8*sin(Time*3+X);
         FVector Feet(X*100,Y*100,0);
         Feet.Z=Terrain(Feet);
         auto Rot=FRotator(0,Heading,0).Quaternion();
         FVector Scale(S.Scale);
-        Batches[S.Uniform].Emplace(Rot,Feet+FVector(0,0,-3.8*Step*Step),Scale);
+        // Pivot at the waist so leaning into a stride never pulls the torso off the hips.
+        double Load=Moving?1.:0.;
+        double Breathing=sin(Time*2.2+Offset);
+        double Raise=-4.8*Step*Step+.29*Breathing;
+        FVector Waist(0,0,89*S.Scale);
+        auto Lean=Rot*FRotator(-2.-Load*5.3+1.7*sin(Offset)+Breathing*.9,Step*4.7,Step*2.5+sin(Offset)*1.24).Quaternion();
+        Batches[S.Uniform].Emplace(Lean,Feet+Waist-Lean.RotateVector(Waist)+FVector(0,0,Raise),Scale);
         for(int Side:{-1,1}) {
-            const FVector Hip(0,9.7*Side,89.-3.8*Step*Step);
+            const FVector Hip(0,9.7*Side,89.+Raise);
             Batches[S.Uniform<2?4:5].Emplace(Rot*FRotator((Step*21+4)*Side,0,0).Quaternion(),Feet+Rot.RotateVector(Hip*S.Scale),Scale);
         }
     }

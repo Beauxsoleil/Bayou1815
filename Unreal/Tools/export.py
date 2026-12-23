@@ -11,6 +11,7 @@ random.seed(1815)
 def scene(file):
     bpy.ops.wm.open_mainfile(filepath=str(assets/(file+'.blend')),load_ui=False)
     return bpy.context.scene
+exec(Path(__file__).with_name('unwrap.py').read_text())
 def write(name,vs,fs,cs):
     bpy.ops.object.select_all(action='DESELECT')
     mesh=bpy.data.meshes.new(name)
@@ -19,6 +20,7 @@ def write(name,vs,fs,cs):
     for i,c in enumerate(cs):attr.data[i].color=(*c[:3],1.)
     ob=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(ob)
     for p in mesh.polygons:p.use_smooth=True
+    unwrap(name,mesh)
     ob.select_set(True);bpy.context.view_layer.objects.active=ob
     bpy.ops.export_scene.fbx(filepath=str(folder/(name+'.fbx')),use_selection=True,object_types={'MESH'},apply_unit_scale=True,axis_forward='-Y',axis_up='Z',use_space_transform=False,bake_anim=False,add_leaf_bones=False,colors_type='SRGB',mesh_smooth_type='FACE',use_mesh_modifiers=False)
     bpy.data.objects.remove(ob,do_unlink=True)
@@ -53,8 +55,8 @@ for n in ['Pirogue','Paddle']: model(n,[s.objects[n]],{n:M.Identity(4)})
 s=scene('Cypress');model('Cypress',list(s.objects))
 s=scene('Gunboat');model('Gunboat',list(s.objects))
 s=scene('Heron')
-for i in range(8):
-    s.frame_set(1+i*3)
+for i in range(24):
+    s.frame_set(1+i)
     model('Heron%02d'%i,[s.objects['Heron']])
 s=scene('Etienne')
 # Ten articulated parts keep their authored local origin for runtime poses.
