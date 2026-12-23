@@ -20,8 +20,11 @@ public:
     static const double Marks[5];
     double Minute=0;
     bool Paused=true,Journal=false,Labels=false;
-    int View=0;
+    int View=0,Station=-1;
+    FVector DeckStation();
+    double MaxGripError=0;
 private:
+    int ViewIndex=-1;
     UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Models;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Clouds;
     UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Smoke;
@@ -29,7 +32,7 @@ private:
     UPROPERTY() TObjectPtr<class USoundWave> Volley;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Wakes;
     UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Foam;
-    TArray<FTransform> Parts[11];
+    TArray<FTransform> Parts[23];
     void FormFleet();
     double Previous=-1;
 };

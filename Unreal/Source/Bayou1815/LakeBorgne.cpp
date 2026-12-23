@@ -14,6 +14,14 @@ namespace {
 double Ease(double X) { X=FMath::Clamp(X,0.,1.);return X*X*(3-2*X); }
 double Lift(int I,double M) {return 4.2*sin(M*1.37+I*3.71);}
 double Train(double M) {return -147*Ease((M-100)/4);}
+// Keep the boarding space amidships clear and the aft watch outside the hatch.
+struct Watchman {double X,Y,Heading,Scale; int Body,Face;};
+constexpr Watchman Watch[]={
+    {-392,-121,18,.99,8,3},{-304,125,-17,1.04,13,0},
+    {-203,-129,9,.96,12,2},{-123,134,-8,1.,8,1},
+    {113,136,-24,1.01,12,3},{202,88,19,.98,11,1},
+    {340,-115,35,1.035,11,2},{453,113,-18,.956,8,0}
+};
 struct LaunchRoute {
     int Target,Row;
     double Lane,Arrival;
@@ -52,7 +60,10 @@ ALakeBorgne::ALakeBorgne() {
 void ALakeBorgne::BeginPlay() {
     Super::BeginPlay();
     const TCHAR* Names[]={TEXT("USDeck"),TEXT("Swivel"),TEXT("Launch"),TEXT("Sweep"),TEXT("Oarsman0"),
-        TEXT("Oarsman1"),TEXT("Thwarts0"),TEXT("Thwarts1"),TEXT("Deckhand"),TEXT("Boarder"),TEXT("Ensign")};
+        TEXT("Oarsman1"),TEXT("Thwarts0"),TEXT("Thwarts1"),TEXT("Deckhand"),TEXT("Boarder"),TEXT("Ensign"),
+        TEXT("Gunner"),TEXT("Lookout"),TEXT("Mate"),TEXT("Portrait0"),TEXT("Portrait1"),TEXT("Portrait2"),
+        TEXT("Portrait3"),TEXT("Shirt0"),TEXT("Shirt1"),TEXT("Forearm"),TEXT("DeckTrim"),TEXT("CarriageTrim")};
+    static_assert(UE_ARRAY_COUNT(Names)==UE_ARRAY_COUNT(Parts));
     for(auto Name:Names) {
         auto* C=NewObject<UInstancedStaticMeshComponent>(this);
         C->SetupAttachment(RootComponent);
@@ -111,16 +122,31 @@ FString ALakeBorgne::Phase() const {
     if(Minute>=12) return TEXT("The gunboats open fire");
     return TEXT("The British advance");
 }
+FVector ALakeBorgne::DeckStation() {
+    constexpr int Order[]={2,3,4,1,0};
+    ViewIndex=(ViewIndex+1)%5;
+    Station=Order[ViewIndex];
+    const auto& Ship=Line[Station];
+    FVector P(Ship.X*100+57,Ship.Y*100-75,0);
+    P.Z=Deck(P);
+    return P;
+}
 double ALakeBorgne::Deck(FVector P) const {
     for(int i=0;i<5;i++) {
         double X=P.X-Line[i].X*100,Y=P.Y-Line[i].Y*100;
-        if(FMath::Abs(X)<683 && FMath::Abs(Y)<167-.00022*X*X) return 113+Lift(i,Minute);
+        if(FMath::Abs(X)<681 && FMath::Abs(Y)<166-.00022*X*X) {
+            bool Hatch=FMath::Abs(X+320)<124 && FMath::Abs(Y)<78;
+            return (Hatch?132:114)+Lift(i,Minute);
+        }
     }
     return -250;
 }
 bool ALakeBorgne::Obstacle(FVector P) const {
     for(auto& S:Line) {
         double X=P.X-S.X*100,Y=P.Y-S.Y*100;
+        if(FMath::Abs(X)>850 || FMath::Abs(Y)>250) continue;
+        for(auto& W:Watch) if(FMath::Square(X-W.X)+FMath::Square(Y-W.Y)<44*44) return true;
+        if(X<-444 && X>-604 && FMath::Abs(FMath::Abs(Y)-61)<47) return true;
         if(FMath::Abs(Y)<63 && FMath::Abs(X+75)<55) return true;
         if(FMath::Abs(Y)<79 && X>242 && X<670) return true;
     }
@@ -139,15 +165,27 @@ void ALakeBorgne::FormFleet() {
         auto& S=Line[i];
         FVector P(S.X*100,S.Y*100,Lift(i,Minute));
         Parts[0].Emplace(FRotator(0,180,0),P);
-        Parts[1].Emplace(FRotator(0,180+(i==2?Train(Minute):0),0),P+FVector(430,0,115));
+        double Time=Minute-12-i*1.4;
+        double Age=Time-9*floor(Time/9);
+        double Shot=Minute-Age;
+        bool Firing=Time>=0 && (Shot<S.End || (i==2 && Shot>=104 && Shot<125));
+        double Kick=Firing?Ease(Age/.115)*(1.-Ease((Age-.21)/3.1)):0;
+        double Traverse=i==2?Train(Minute):0;
+        FVector Bearing=FRotator(0,Traverse,0).Vector();
+        Parts[1].Emplace(FRotator(0,180+Traverse,0),P+FVector(430,0,115)-Bearing*(42*Kick));
+        Parts[21].Emplace(FRotator::ZeroRotator,P);
+        Parts[22].Emplace(FRotator(0,Traverse,0),P+FVector(430,0,115)-Bearing*(42*Kick));
         double Strike=Ease((Minute-S.End+2.6)/2.6);
         Parts[10].Emplace(FRotator(0,6*sin(3.8*Minute+i),0),P+FVector(-825+35*Strike,0,510-245*Strike),FVector(1.-.998*Strike));
-        for(int k=0;k<10;k++) {
-            int Side=k%2?1:-1;
-            double Size=.967+.053*cos(i+k);
-            double Heading=Side*(36*sin(k*7+i)-21+6*cos(Minute*1.5+k));
-            FVector Spot(-496+(k/2)*223+29*sin(i+k),Side*(117+14*sin(k*14)),113+Size*90);
-            Parts[8].Emplace(FRotator(0,Heading,0),P+Spot,FVector(Size));
+        for(int k=0;k<UE_ARRAY_COUNT(Watch);k++) {
+            const auto& W=Watch[k];
+            double Phase=Minute*1.34+5.7*k+3.3*i;
+            double Duck=Firing?Ease(Age/.13)*(1.-Ease((Age-.15)/.94)):0;
+            FRotator Stance(0,W.Heading,0);
+            FTransform Body(Stance,P+FVector(W.X,W.Y,114+W.Scale*90),FVector(W.Scale));
+            Parts[W.Body].Add(Body);
+            FRotator Gaze(-3+4*sin(.78*Phase)-13*Duck,16*sin(Phase*.54)+6*cos(Phase),3*sin(Phase*.73));
+            Parts[14+W.Face].Add(FTransform(Gaze,FVector(4,0,54))*Body);
         }
         for(int k=0;k<3;k++) {
             double T=Ease((Minute-S.End+5-k*.48)/4.);
@@ -169,14 +207,41 @@ void ALakeBorgne::FormFleet() {
         Foam[i]->SetScalarParameterValue(TEXT("Energy"),Force*(Route.Lead?1.:Ease((Minute-10)/3)));
 
         for(int j=0;j<5;j++) for(int Side:{-1,1}) {
-            int Style=(i+j+(Side==1))%2;
+            int Style=((i*37+j*13+(Side>0?8:0))%11)<5;
+            double Build=1+.028*sin(i*23+j*31+Side*4);
             const double X=-200+j*99,S=sin(Stroke+.035*j)*Force;
             FVector Seat(X,Side*68,0);
             Parts[6+Style].Add(FTransform(Seat)*Boat);
-            Parts[4+Style].Add(FTransform(FRotator(-3-16*S,0,0),Seat+FVector(0,0,50))*Boat);
-            double Yaw=(Side>0?0:180)+Side*22*S;
-            double Dip=12+10.7*cos(Stroke)*Force+6*(1-Force);
-            Parts[3].Add(FTransform(FRotator(0,Yaw,Dip),FVector(X+34,Side*115,76),FVector(1,.77+.23*Force,1))*Boat);
+            FTransform Torso(FRotator(4-12*S,2*sin(i+j),0),Seat+FVector(0,0,50),FVector(Build));
+            Parts[4+Style].Add(Torso*Boat);
+            const double Yaw=(Side>0?0:180)+Side*29*S;
+            const double Dip=12-10.7*cos(Stroke+.035*j)*Force-5*(1-Force);
+            FTransform Oar(FRotator(0,Yaw,Dip),FVector(X+34,Side*115,76));
+            Parts[3].Add(Oar*Boat);
+            // Work in the boat frame, before pitch and roll. Each hand targets
+            // its own point on the rigid handle. Solve the elbow in a plane
+            // biased outwards so the wrists never cross between strokes.
+            for(int Arm:{-1,1}) {
+                FVector Shoulder=Torso.TransformPosition(FVector(2,Arm*17.5,42));
+                double Grip=Arm==Side?-35.5:-56.7;
+                FVector Wrist=Oar.TransformPosition(FVector(0,Grip,1.6));
+                FVector Delta=Wrist-Shoulder;
+                double Reach=Delta.Size();
+                FVector Axis=Delta.GetSafeNormal();
+                FVector Bias=FVector::VectorPlaneProject(FVector(-.33,Arm*.63,-1),Axis).GetSafeNormal();
+                double Bend=sqrt(FMath::Max(0.,31.*31.-Reach*Reach*.25));
+                FVector Elbow=Shoulder+Delta*.5+Bias*Bend;
+                auto Segment=[](FVector Start,FVector End) {
+                    FVector D=End-Start;
+                    return FTransform(FQuat::FindBetweenNormals(FVector::DownVector,D.GetSafeNormal()),Start,FVector(1,1,D.Size()/31.));
+                };
+                FTransform Lower=Segment(Elbow,Wrist);
+                Parts[18+Style].Add(Segment(Shoulder,Elbow)*Boat);
+                Parts[20].Add(Lower*Boat);
+#if !UE_BUILD_SHIPPING
+                MaxGripError=FMath::Max(MaxGripError,FVector::Dist((Lower*Boat).TransformPosition(FVector(0,0,-31)),Boat.TransformPosition(Wrist)));
+#endif
+            }
         }
         Parts[9].Add(FTransform(FRotator(0,175+4*sin(i),0),FVector(337,0,142))*Boat);
     }

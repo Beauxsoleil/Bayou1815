@@ -207,11 +207,16 @@ void ABayouGuide::Control(FKey K) {
         if(K==EKeys::J) Lake->Journal=!Lake->Journal;
         if(K==EKeys::L) Lake->Labels=!Lake->Labels;
         if(K==EKeys::G) Travel(2);
+        if(K==EKeys::Q) {
+            FVector Spot=Lake->DeckStation();
+            FirstPerson=true;Course=12;Zoom=1;
+            Switch(Mode::Walking,Spot);Tilt=-7;
+        }
         if(K==EKeys::C) {
-            const FVector Spots[]={{352,-1460,811},{5320,1580,1090},{11900,0,6750},{-1290,-6760,675}};
-            const float Heading[]={26,-151,180,31},Pitch[]={-13,-16,-33,-14};
-            int I=Lake->View=(Lake->View+1)%4;
-            Course=Heading[I]; Zoom=1;FirstPerson=I==2;
+            const FVector Spots[]={{352,-1460,811},{5320,1580,1090},{11900,0,6750},{-1290,-6760,675},{1590,-138,345}};
+            const float Heading[]={26,-151,180,31,9},Pitch[]={-13,-16,-33,-14,-9};
+            int I=Lake->View=(Lake->View+1)%UE_ARRAY_COUNT(Spots);
+            Course=Heading[I]; Zoom=1;FirstPerson=I==2 || I==4;
             Switch(Mode::Flight,Spots[I]);Tilt=Pitch[I];
         }
     }
@@ -243,7 +248,7 @@ void ABayouGuide::Tick(float Dt) {
     if(!PC) return;
     Dt=FMath::Min(.06f,Dt);
     Clock+=Dt;
-    for(auto K:{EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::C,EKeys::L,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
+    for(auto K:{EKeys::F,EKeys::E,EKeys::V,EKeys::H,EKeys::B,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Q,EKeys::C,EKeys::L,EKeys::G,EKeys::P,EKeys::T,EKeys::J,EKeys::Left,EKeys::Right}) if(PC->WasInputKeyJustPressed(K)) Control(K);
     auto Down=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     float DX,DY;
     PC->GetInputMouseDelta(DX,DY);
@@ -394,6 +399,17 @@ void ABayouGuide::Pose(float Dt) {
         Eye.Z=FMath::Max(Eye.Z,MinHeight);
         View=(Focus-Eye).Rotation();
     }
+    if(Lake && State==Mode::Walking && !FirstPerson) {
+        const FTransform PoseTransform=GetActorTransform();
+        // Keep the chase camera in front of deckhands and spars in tight spaces.
+        for(int step=1;step<=48;step++) {
+            const FVector Test=FMath::Lerp(Focus,Eye,step/48.);
+            if(Test.Z<204 && Lake->Obstacle(PoseTransform.TransformPosition(Test))) {
+                Eye=FMath::Lerp(Focus,Eye,FMath::Max(.21,(step-2)/48.));
+                break;
+            }
+        }
+    }
     if(Port && !Fly && !FirstPerson) {
         auto Transform=GetActorTransform();
         auto From=Transform.TransformPosition(Focus);
@@ -410,6 +426,10 @@ void ABayouGuide::Pose(float Dt) {
 }
 FString ABayouGuide::Instructions() const {
     if(HiddenUI) return {};
+    if(Lake && State==Mode::Walking) {
+        for(auto& Ship:Lake->Line) if(FMath::Abs(GetActorLocation().Y-100*Ship.Y)<250)
+            return FString::Printf(TEXT("No. %d     W S   Walk     A D   Turn     Q   Next deck     V   View     F   Heron     B   Pirogue"),Ship.Number);
+    }
     if(Lake && State==Mode::Pirogue) return TEXT("W S   Paddle     A D   Turn     E   Board nearby gunboat     F   Heron     V   View     H   Hide");
     if(State==Mode::Flight) return TEXT("W S   Glide     A D   Turn     Space / Shift   Altitude     F   Land     B   Pirogue");
     if(State==Mode::Walking) return TEXT("W S   Walk     A D   Turn     Shift   Run     F   Heron     B   Pirogue");
@@ -510,7 +530,7 @@ void ABayouHUD::DrawHUD() {
         for(double Mark:Lake->Marks) Rect(43+392*Mark/130,93,3,8,Gold);
         Label(Lake->Paused?TEXT("P  Play"):TEXT("P  Pause"),44,110,1,Gold);
         Label(TEXT("Arrows  Chapters     T  Restart     C  View"),123,110,1,Paper);
-        Label(TEXT("L  Ship IDs      J  Notes      G  Chalmette      H  Hide"),44,135,1,Paper);
+        Label(TEXT("Q  Decks    L  IDs    J  Notes    G  Chalmette    H  Hide"),44,135,1,Paper);
         if(Lake->Journal) {
             Rect(26,174,519,156,Ink);
             Label(TEXT("THE APPROACH TO NEW ORLEANS"),44,188,1.1,Gold);
@@ -607,7 +627,7 @@ void ABayouGuide::TestLake(APlayerController* PC) {
     auto Snap=[](const TCHAR* Name) {
         FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("Saved")/Name),false,false);
     };
-    if(Check>330) {UE_LOG(LogTemp,Error,TEXT("BAYOU_CHECK lake timeout"));FPlatformMisc::RequestExit(false);return;}
+    if(Check>490) {UE_LOG(LogTemp,Error,TEXT("BAYOU_CHECK lake timeout"));FPlatformMisc::RequestExit(false);return;}
     if(!Lake) {
         if(Stage==0) Tap(18,EKeys::Seven);
         else if(Check==14) {UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK returned to bayou"));FPlatformMisc::RequestExit(false);}
@@ -650,5 +670,33 @@ void ABayouGuide::TestLake(APlayerController* PC) {
         SetActorLocation(FVector(3550,-973,378));Course=24;Tilt=-7;
     }
     if(Check==246) Snap(TEXT("Launches.png"));
-    Tap(250,EKeys::One);
+    if(Check==249) {
+        Lake->Minute=22;Lake->Paused=true;
+    }
+    Tap(250,EKeys::Q);
+    if(Check==273) Snap(TEXT("Watch.png"));
+    if(Check==275) {Look=114;Tilt=-5;}
+    if(Check==299) Snap(TEXT("Lookout.png"));
+    for(int N=0;N<5;N++) {
+        Tap(304+N*8,EKeys::Q);
+        if(Check==302+N*8) UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK deck %d clear %d"),Lake->Line[Lake->Station].Number,!Blocked(GetActorLocation()) && State==Mode::Walking);
+    }
+    if(Check==349) {
+        UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK maximum grip error %.6f cm"),Lake->MaxGripError);
+        Lake->Minute=57;Lake->Paused=false;
+        Course=147;Switch(Mode::Flight,FVector(5900,-1110,212));Tilt=-10;
+    }
+    if(Check==379) Snap(TEXT("Stroke.png"));
+    if(Check==413) Snap(TEXT("Recovery.png"));
+    if(Check==414) {
+        Lake->Minute=34.68;Lake->Paused=true;
+        for(int i=0;i<4;i++) Control(EKeys::C);
+        UE_LOG(LogTemp,Display,TEXT("BAYOU_CHECK quarterdeck %d"),FirstPerson && Lake->View==4);
+    }
+    if(Check==437) Snap(TEXT("Quarterdeck.png"));
+    if(Check==438) {
+        Course=161;Switch(Mode::Flight,FVector(3190,-695,293));Tilt=-6;
+    }
+    if(Check==465) Snap(TEXT("Cutwater.png"));
+    Tap(468,EKeys::One);
 }

@@ -6,9 +6,9 @@ A playable historical exploration prototype, version 0.3.0. You play Étienne Be
 
 Start on the bayou and drag the view around Étienne to see the hand grips and the carved pirogue. Press F and climb above the cypress canopy for a close view of the heron’s flight feathers. At Lake Borgne, use the flagship camera to inspect the rigging and deck fittings. This pass also adds clothing, equipment and surface detail across the settlements and battlefield.
 
-## Unreal Engine 5.9 · v0.5.0
+## Unreal Engine 5.9 · v0.6.0
 
-The [Unreal project guide](Unreal/README.md) covers five native levels. Press **7** for Lake Borgne and **P** to start. Use the arrows to pause at an event, **C** to cycle views and **L** for ship IDs. Press **B** then **E** to board the flagship. Press 6 to carry a dispatch from Grande Terre to New Orleans, or 2 for the Battle of New Orleans. Press 3 or 4 for aerial views and 1 for Barataria. The repository contains the native source and generators. The local Unreal archive holds the five maps, 71 imported meshes, sounds and eight editable Blender files. Browser v0.3.0 remains independently playable.
+The [Unreal project guide](Unreal/README.md) covers five native levels. Press **7** for Lake Borgne and **P** to start. Use the arrows to pause at an event, **C** to cycle views and **L** for ship IDs. Press **B** then **E** to board the flagship or **Q** to visit all five gunboat decks in turn. The lake scene includes articulated rowing crews, new watch positions, weathered decks and moving gun carriages. Press 6 to carry a dispatch from Grande Terre to New Orleans, or 2 for the Battle of New Orleans. Press 3 or 4 for aerial views and 1 for Barataria. The repository contains the native source and generators. The local Unreal archive holds the five maps, 83 imported meshes, sounds and eight editable Blender files. Browser v0.3.0 remains independently playable.
 
 ## Lake Borgne in the browser
 
